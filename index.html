@@ -492,6 +492,48 @@
 
       const fmt = (n, opts)=> new Intl.NumberFormat(undefined, opts).format(n);
 
+      // Backend fallback helpers
+      function getBackendBase(){
+        try{
+          const dataAttr = document.body && document.body.getAttribute('data-backend');
+          return (window.BACKEND_BASE || dataAttr || '').replace(/\/$/, '');
+        }catch{ return ''; }
+      }
+      async function tryFetchJson(paths){
+        const base = getBackendBase();
+        for (const p of paths){
+          const url = (base ? base : '') + p;
+          try{
+            const r = await fetch(url, { cache:'no-store' });
+            if(!r.ok) continue; const j = await r.json(); return j;
+          }catch{}
+        }
+        return null;
+      }
+      async function backendTotalStaked(){
+        const data = await tryFetchJson(['/api/total_staked', '/total_staked', '/api/stats/total_staked']);
+        if (data == null) return null;
+        if (Array.isArray(data)) return String(data[0] ?? data[1] ?? '0');
+        if (typeof data === 'object' && data != null){
+          if (Array.isArray(data.result)) return String(data.result[0] ?? '0');
+          if (Array.isArray(data.data))   return String(data.data[0] ?? '0');
+          if ('value' in data) return String(data.value ?? '0');
+        }
+        return String(data);
+      }
+      async function backendEarnedPreview(addr){
+        const q = encodeURIComponent(addr||'');
+        const data = await tryFetchJson([`/api/earned_preview?address=${q}`, `/earned_preview?address=${q}`, `/api/stats/earned_preview?address=${q}`]);
+        if (data == null) return null;
+        if (Array.isArray(data)) return String(data[0] ?? data[1] ?? '0');
+        if (typeof data === 'object' && data != null){
+          if (Array.isArray(data.result)) return String(data.result[0] ?? '0');
+          if (Array.isArray(data.data))   return String(data.data[0] ?? '0');
+          if ('value' in data) return String(data.value ?? '0');
+        }
+        return String(data);
+      }
+
       async function loadChain(){
         try{
           const r = await fetch('./chain_v24.json', { cache:'no-store' });
@@ -538,31 +580,56 @@
             ui.tvl.textContent = '$' + fmt(tvlUSD, { maximumFractionDigits: 0 });
           }
 
-          // If wallet present, do live reads
-          const supra = window?.starkey?.supra || null;
-          if (!supra || !chain) return; // not connected yet
+      // If wallet present, do live reads; otherwise fall back to backend
+      const supra = window?.starkey?.supra || null;
 
-          let addr = null; try { const accs = await supra.account(); addr = Array.isArray(accs)&&accs[0]? accs[0]: null; } catch{}
+      let addr = null; try { if (supra) { const accs = await supra.account(); addr = Array.isArray(accs)&&accs[0]? accs[0]: null; } } catch{}
 
-          // total_staked
-          try{
-            const f_total = (chain?.staking?.view_total_staked) || 'total_staked';
-            const res = await viewCall(FQN(chain, f_total), [], []);
-            const dec = Number(chain?.svlt?.decimals ?? 6);
-            const n = Number(viewScalar(res)) / Math.pow(10, dec);
-            if (ui.total) ui.total.textContent = fmt(n, { maximumFractionDigits: 2 }) + ' SVLT';
-          }catch(e){ console.warn('total_staked view failed', e); }
+      // total_staked
+      let totalSet = false;
+      if (supra && chain){
+        try{
+          const f_total = (chain?.staking?.view_total_staked) || 'total_staked';
+          const res = await viewCall(FQN(chain, f_total), [], []);
+          const dec = Number(chain?.svlt?.decimals ?? 6);
+          const n = Number(viewScalar(res)) / Math.pow(10, dec);
+          if (ui.total){ ui.total.textContent = fmt(n, { maximumFractionDigits: 2 }) + ' SVLT'; totalSet = true; }
+        }catch(e){ console.warn('total_staked view failed', e); }
+      }
+      if (!totalSet){
+        try{
+          const raw = await backendTotalStaked();
+          if (raw != null){
+            const dec = Number((chain && chain.svlt && chain.svlt.decimals) ?? 6);
+            const n = Number(String(raw)) / Math.pow(10, dec);
+            if (ui.total){ ui.total.textContent = fmt(n, { maximumFractionDigits: 2 }) + ' SVLT'; totalSet = true; }
+          }
+        }catch(e){ console.warn('backend total_staked failed', e); }
+      }
 
           // earned_preview (rewards)
-          if (addr){
-            try{
-              const f_earned = (chain?.staking?.view_earned_preview) || 'earned_preview';
-              const res = await viewCall(FQN(chain, f_earned), [], [normalize0x(addr)]);
-              const dec = Number(chain?.svlt?.decimals ?? 6);
-              const n = Number(viewScalar(res)) / Math.pow(10, dec);
-              if (ui.rewards) ui.rewards.textContent = fmt(Math.max(0,n), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' SVLT';
-            }catch(e){ console.warn('earned_preview view failed', e); }
-          }
+      if (addr){
+        let rewSet = false;
+        if (supra && chain){
+          try{
+            const f_earned = (chain?.staking?.view_earned_preview) || 'earned_preview';
+            const res = await viewCall(FQN(chain, f_earned), [], [normalize0x(addr)]);
+            const dec = Number(chain?.svlt?.decimals ?? 6);
+            const n = Number(viewScalar(res)) / Math.pow(10, dec);
+            if (ui.rewards){ ui.rewards.textContent = fmt(Math.max(0,n), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' SVLT'; rewSet = true; }
+          }catch(e){ console.warn('earned_preview view failed', e); }
+        }
+        if (!rewSet){
+          try{
+            const raw = await backendEarnedPreview(addr);
+            if (raw != null){
+              const dec = Number((chain && chain.svlt && chain.svlt.decimals) ?? 6);
+              const n = Number(String(raw)) / Math.pow(10, dec);
+              if (ui.rewards){ ui.rewards.textContent = fmt(Math.max(0,n), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' SVLT'; rewSet = true; }
+            }
+          }catch(e){ console.warn('backend earned_preview failed', e); }
+        }
+      }
         }catch(e){ console.warn('refreshReadDisplays top-level error', e); }
       }
 

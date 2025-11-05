@@ -183,6 +183,14 @@
           <div class="staking-card"><div class="staking-label">TVL</div><div class="staking-value" data-key="tvl">$0</div></div>
         </div>
 
+        <!-- Admin-only stats (hidden by default) -->
+        <div id="admin-stats" class="staking-grid est-hide" style="margin-top:16px">
+          <div class="staking-card"><div class="staking-label">Reward Rate/sec</div><div class="staking-value" data-key="rewardRate">0</div></div>
+          <div class="staking-card"><div class="staking-label">Pool Capacity</div><div class="staking-value" data-key="poolCap">—</div></div>
+          <div class="staking-card"><div class="staking-label">Reward Reserve</div><div class="staking-value" data-key="rewardReserve">—</div></div>
+          <div class="staking-card"><div class="staking-label">Period Finish</div><div class="staking-value" data-key="periodFinish">—</div></div>
+        </div>
+
         <div class="staking-panel">
           <div class="staking-inputs">
             <input id="stakeAmount" class="staking-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Amount (SVLT)" aria-label="Stake amount" />
@@ -209,6 +217,7 @@
         .staking-input{flex:1;min-width:220px;background:#0f1020;color:#e9e9f2;border:1px solid #27283e;border-radius:10px;padding:10px 12px;outline:none}
         .staking-input:focus{border-color:#7e3af2;box-shadow:0 0 0 2px rgba(155,92,255,.25)}
         .staking-actions{display:flex;gap:10px}
+        .est-hide{display:none!important}
         @media (prefers-reduced-motion: reduce){.staking-card,.staking-input:focus{transition:none!important}}
       </style>
 
@@ -454,15 +463,32 @@
           const addr = Array.isArray(accs) && accs[0] ? accs[0] : null;
           if (addr){ btn.textContent = addr.slice(0,6) + '…' + addr.slice(-4); }
 
-          // After connect, refresh on-chain read values
+          // After connect, refresh on-chain read values and update admin UI
           try { if (window.refreshReadDisplays) await window.refreshReadDisplays(); } catch(e){ console.warn('refreshReadDisplays error', e); }
+          
+          // Update admin UI visibility on connect
+          if (window.checkIsAdmin && window.updateAdminUI && window.loadChain){
+            try {
+              const chain = await window.loadChain();
+              const isAdmin = window.checkIsAdmin(addr, chain);
+              window.updateAdminUI(isAdmin);
+            } catch(e){ console.warn('admin UI update error', e); }
+          }
 
           // wire events
           if (typeof supra.on === 'function'){
             supra.on('accountChanged', async (acc)=>{ 
               const a = Array.isArray(acc) && acc[0] ? acc[0] : null;
               btn.textContent = a ? a.slice(0,6)+'…'+a.slice(-4) : 'Connect Wallet';
-              try { if (window.refreshReadDisplays) await window.refreshReadDisplays(); } catch(e){ console.warn('refreshReadDisplays error', e); }
+              try { 
+                if (window.refreshReadDisplays) await window.refreshReadDisplays();
+                // Update admin UI on account change
+                if (window.checkIsAdmin && window.updateAdminUI && window.loadChain){
+                  const chain = await window.loadChain();
+                  const isAdmin = window.checkIsAdmin(a, chain);
+                  window.updateAdminUI(isAdmin);
+                }
+              } catch(e){ console.warn('refreshReadDisplays error', e); }
             });
             supra.on('networkChanged', async (data)=>{ console.log('networkChanged', data); try { if (window.refreshReadDisplays) await window.refreshReadDisplays(); } catch(e){ console.warn('refreshReadDisplays error', e); } });
             supra.on('disconnect', ()=>{ btn.textContent = 'Connect Wallet'; });
@@ -484,12 +510,36 @@
         root: document.getElementById('staking'),
         total: null,
         rewards: null,
-        tvl: null
+        tvl: null,
+        adminStats: null,
+        rewardRate: null,
+        poolCap: null,
+        rewardReserve: null,
+        periodFinish: null
       };
       if (ui.root){
         ui.total = ui.root.querySelector('[data-key="totalStaked"]');
         ui.rewards = ui.root.querySelector('[data-key="rewards"]');
         ui.tvl = ui.root.querySelector('[data-key="tvl"]');
+        ui.adminStats = document.getElementById('admin-stats');
+        ui.rewardRate = ui.root.querySelector('[data-key="rewardRate"]');
+        ui.poolCap = ui.root.querySelector('[data-key="poolCap"]');
+        ui.rewardReserve = ui.root.querySelector('[data-key="rewardReserve"]');
+        ui.periodFinish = ui.root.querySelector('[data-key="periodFinish"]');
+      }
+
+      // Role detection
+      function checkIsAdmin(addr, chain){
+        if (!addr || !chain) return false;
+        const st = chain.staking || {};
+        const admin = String(st.admin || '').toLowerCase();
+        const me = String(addr || '').toLowerCase();
+        return !!me && me === admin;
+      }
+      function updateAdminUI(isAdmin){
+        if (ui.adminStats){
+          ui.adminStats.classList.toggle('est-hide', !isAdmin);
+        }
       }
 
       const fmt = (n, opts)=> new Intl.NumberFormat(undefined, opts).format(n);
@@ -589,10 +639,41 @@
             ui.tvl.textContent = '$' + fmt(tvlUSD, { maximumFractionDigits: 0 });
           }
 
-      // If wallet present, do live reads; otherwise fall back to backend
-      const supra = window?.starkey?.supra || null;
+          // Check admin role (before using it)
+          const supra = window?.starkey?.supra || null;
+          let addr = null; try { if (supra) { const accs = await supra.account(); addr = Array.isArray(accs)&&accs[0]? accs[0]: null; } } catch{}
+          const isAdmin = checkIsAdmin(addr, chain);
+          updateAdminUI(isAdmin);
 
-      let addr = null; try { if (supra) { const accs = await supra.account(); addr = Array.isArray(accs)&&accs[0]? accs[0]: null; } } catch{}
+          // Admin stats (only shown to admins)
+          if (isAdmin && pool){
+            const dec = Number((chain && chain.svlt && chain.svlt.decimals) ?? 6);
+            // Reward rate per second
+            if (ui.rewardRate && pool.params?.rewardRatePerSec){
+              const rate = Number(pool.params.rewardRatePerSec) / Math.pow(10, dec);
+              ui.rewardRate.textContent = fmt(rate, { maximumFractionDigits: 6 }) + ' SVLT/s';
+            }
+            // Pool capacity
+            if (ui.poolCap && pool.params?.poolCapWei){
+              const cap = Number(pool.params.poolCapWei) / Math.pow(10, dec);
+              ui.poolCap.textContent = fmt(cap, { maximumFractionDigits: 2 }) + ' SVLT';
+            }
+            // Reward reserve
+            if (ui.rewardReserve && pool.params?.rewardReserveWei){
+              const reserve = Number(pool.params.rewardReserveWei) / Math.pow(10, dec);
+              ui.rewardReserve.textContent = fmt(reserve, { maximumFractionDigits: 2 }) + ' SVLT';
+            }
+            // Period finish
+            if (ui.periodFinish && pool.params?.periodFinish){
+              const finish = Number(pool.params.periodFinish);
+              if (finish > 0){
+                const date = new Date(finish * 1000);
+                ui.periodFinish.textContent = date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+              } else {
+                ui.periodFinish.textContent = 'No limit';
+              }
+            }
+          }
 
       // total_staked
       let totalSet = false;
@@ -658,6 +739,9 @@
 
       // Expose for connect handler
       window.refreshReadDisplays = refresh;
+      window.checkIsAdmin = checkIsAdmin;
+      window.updateAdminUI = updateAdminUI;
+      window.loadChain = loadChain;
 
       // Try initial hydration once DOM ready (tvl from pool.json, others after connect)
       window.addEventListener('DOMContentLoaded', ()=>{ setTimeout(()=>{ refresh(); }, 0); });

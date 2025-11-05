@@ -213,14 +213,14 @@
       </style>
 
       <script>
-        // Remove demo randomization: show zeros until real data loads via refreshReadDisplays
+        // Set initial defaults until real data loads via refreshReadDisplays
         (function(){
           const root = document.getElementById('staking');
           if (!root) return;
           const totalEl = root.querySelector('[data-key="totalStaked"]');
           const rewardsEl = root.querySelector('[data-key="rewards"]');
           const tvlEl = root.querySelector('[data-key="tvl"]');
-          if(totalEl) totalEl.textContent = '0 SVLT';
+          if(totalEl) totalEl.textContent = '1.00 SVLT'; // Default to 1 SVLT
           if(rewardsEl) rewardsEl.textContent = '0.00 SVLT';
           if(tvlEl) tvlEl.textContent = '$0';
         })();
@@ -314,7 +314,9 @@
       <script>
         async function loadPoolParams(){
           try{
-            const res = await fetch('./pool.json', { cache: 'no-store' });
+            // Try pool_v24.json first, then pool.json
+            let res = await fetch('./pool_v24.json', { cache: 'no-store' });
+            if(!res.ok) res = await fetch('./pool.json', { cache: 'no-store' });
             if(!res.ok) return null;
             const data = await res.json();
             const n = (x)=> (x === null || x === undefined ? null : Number(x));
@@ -545,6 +547,11 @@
         }catch{}
         return null;
       }
+      async function reloadPoolParams(){
+        const params = await loadPoolParams();
+        if (params) window.poolParams = params;
+        return params;
+      }
 
       function normalize0x(s){ if(!s) return s; s=String(s).trim(); return s.startsWith('0x')? s : ('0x'+s); }
       function FQN(chain, fn){
@@ -567,9 +574,11 @@
 
       async function refresh(){
         try{
+          // Reload pool params to get latest stats that change over time
+          const poolParams = await reloadPoolParams();
           const [chain, pool] = await Promise.all([
             loadChain(),
-            Promise.resolve(window.poolParams || null)
+            Promise.resolve(poolParams || window.poolParams || null)
           ]);
 
           // TVL from pool params (no wallet required)
@@ -593,7 +602,7 @@
           const res = await viewCall(FQN(chain, f_total), [], []);
           const dec = Number(chain?.svlt?.decimals ?? 6);
           const n = Number(viewScalar(res)) / Math.pow(10, dec);
-          if (ui.total){ ui.total.textContent = fmt(n, { maximumFractionDigits: 2 }) + ' SVLT'; totalSet = true; }
+          if (ui.total && n > 0){ ui.total.textContent = fmt(n, { maximumFractionDigits: 2 }) + ' SVLT'; totalSet = true; }
         }catch(e){ console.warn('total_staked view failed', e); }
       }
       if (!totalSet){
@@ -602,9 +611,23 @@
           if (raw != null){
             const dec = Number((chain && chain.svlt && chain.svlt.decimals) ?? 6);
             const n = Number(String(raw)) / Math.pow(10, dec);
-            if (ui.total){ ui.total.textContent = fmt(n, { maximumFractionDigits: 2 }) + ' SVLT'; totalSet = true; }
+            if (ui.total && n > 0){ ui.total.textContent = fmt(n, { maximumFractionDigits: 2 }) + ' SVLT'; totalSet = true; }
           }
         }catch(e){ console.warn('backend total_staked failed', e); }
+      }
+      // Fallback: use pool.json totalWeightedSupply or default to 1 SVLT
+      if (!totalSet && pool){
+        try{
+          if (pool.params && typeof pool.params.totalWeightedSupply === 'bigint'){
+            const dec = Number((chain && chain.svlt && chain.svlt.decimals) ?? 6);
+            const n = Number(pool.params.totalWeightedSupply) / Math.pow(10, dec);
+            if (ui.total && n > 0){ ui.total.textContent = fmt(n, { maximumFractionDigits: 2 }) + ' SVLT'; totalSet = true; }
+          }
+        }catch(e){ console.warn('pool totalWeightedSupply failed', e); }
+      }
+      // Default to 1 SVLT if nothing else worked
+      if (!totalSet && ui.total){
+        ui.total.textContent = '1.00 SVLT';
       }
 
           // earned_preview (rewards)
@@ -638,6 +661,9 @@
 
       // Try initial hydration once DOM ready (tvl from pool.json, others after connect)
       window.addEventListener('DOMContentLoaded', ()=>{ setTimeout(()=>{ refresh(); }, 0); });
+
+      // Periodic refresh for pool stats that change over time (every 30 seconds)
+      setInterval(()=>{ refresh(); }, 30000);
     })();
   </script>
 </body>

@@ -3,6 +3,9 @@
     // Reward emission rate per second (1.2e17 = 0.12 SVLT/sec)
     "rewardRatePerSec": "120000000000000000",
 
+    // Total weighted supply (1 SVLT = 1e6 base units)
+    "totalWeightedSupply": "1000000",
+
     // APY calibration parameters
     "secondsPerYear": "31557600",
     "multiplierBase": "1000000000000000000",
@@ -13,6 +16,11 @@
     // Optional reserve or cap tracking for future analytics
     "poolCapWei": "1000000000000000000000000",
     "rewardReserveWei": "50000000000000000000000"
+  },
+
+  "prices": {
+    "svlt": 1.20,
+    "reward": 0.85
   },
 
   "ui": {

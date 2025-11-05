@@ -1,0 +1,22 @@
+{
+  "name": "Supra Vault",
+  "short_name": "SVLT",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1a001f",
+  "theme_color": "#6b21a8",
+  "icons": [
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "favicon.ico",
+      "sizes": "32x32",
+      "type": "image/x-icon",
+      "purpose": "any"
+    }
+  ]
+}

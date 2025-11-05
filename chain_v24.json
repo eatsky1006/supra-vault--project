@@ -1,0 +1,47 @@
+{
+  "sdk": {
+    "umd": "https://cdn.jsdelivr.net/npm/supra-l1-sdk/dist/index.umd.js"
+  },
+  "expected_chain_id": "8",
+  "expected_chain_ids": [
+    "8"
+  ],
+  "svlt": {
+    "decimals": 6,
+    "coin_type": "0x2a0f3e6fb5d0f25c0d75cc4ffb93ace26757939fd4aa497c7f1dbaff7e3c6358::svlt::SVLT",
+    "fa_metadata": "0x2a0f3e6fb5d0f25c0d75cc4ffb93ace26757939fd4aa497c7f1dbaff7e3c6358"
+  },
+  "staking": {
+    "admin": "0xd1c64ad544a0fe534f4e2641a4515b6a0629b26c29f36d6423014b192b7abee3",
+    "vault_custodian": "0x5db396609154b0c9b2f2b7a01b49d5500499005dcbfcf1e0164e2fb7a10d55e0",
+    "reward_custodian": "0x1768b0584d06b3f3c4f7d04d3d8f1f0cdbf9c8c7f2c2a2ed2b9f4df2b25353bd",
+    "module_addr": "0xd1c64ad544a0fe534f4e2641a4515b6a0629b26c29f36d6423014b192b7abee3",
+    "module_name": "staking_v24",
+    "coin_type": "0x2a0f3e6fb5d0f25c0d75cc4ffb93ace26757939fd4aa497c7f1dbaff7e3c6358::svlt::SVLT",
+    "fn_register": "register",
+    "fn_stake": "stake_fa",
+    "fn_withdraw_request": "withdraw_request",
+    "fn_claim_user": "claim_request",
+    "fn_fulfill_claim": "fulfill_claim_request",
+    "fn_fulfill_withdraw": "fulfill_withdraw_request",
+    "fn_notify": "notify_reward_amount",
+    "fn_set_paused": "set_paused",
+    "fn_set_policy": "set_policy",
+    "fn_set_lock": "set_lock",
+    "fn_set_fee": "set_fee_per_claim",
+    "fn_reward_fund": "reward_fund",
+    "fn_vault_refill": "vault_refill",
+    "fn_set_cust": "set_custodians",
+    "fn_set_vault_store": "set_vault_store",
+    "fn_set_reward_store": "set_reward_store",
+    "view_total_staked": "total_staked",
+    "view_staked_of": "staked_of",
+    "view_earned_preview": "earned_preview",
+    "view_reward_per_token_now": "reward_per_token_now",
+    "view_pool_stats": "pool_stats",
+    "view_withdraw_requests": "view_withdraw_requests",
+    "view_claim_requests": "view_claim_requests",
+    "view_withdrawal_amount_of": "view_withdrawal_amount_of",
+    "view_claim_amount_of": "view_claim_amount_of"
+  }
+}

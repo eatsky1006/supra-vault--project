@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+
+# Optional: block crawl of source files that aren't pages
+# Disallow: /manifest.json
+
+Sitemap: https://supravault.live/sitemap.xml
+
+

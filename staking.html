@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Stake SVLT — Supra Vault</title>
+  <meta name="description" content="Stake SVLT in Supra Vault. Earn rewards with real custody (FA stores). v24 queue-based claim/withdraw." />
+  <meta name="robots" content="index,follow" />
+  <meta name="theme-color" content="#0b0b0f" />
+  <style>
+    :root{--bg:#0b0b0f;--card:#121218;--ink:#e9e9f2;--muted:#a9a9b8;--accent:#9b5cff;--border:#1f2030;--warn:#f59e0b}
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,'Helvetica Neue',Arial,sans-serif;line-height:1.5;color-scheme: dark}
+    .wrap{max-width:1100px;width:min(1100px,92vw);margin:0 auto;padding:24px}
+    header.hero{border:1px solid var(--border);border-radius:18px;background:linear-gradient(180deg,#10101a,#0c0c12);padding:14px 18px;position:relative}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:56px;height:56px;border-radius:50%;border:1px solid var(--border);background:#141420;display:flex;align-items:center;justify-content:center}
+    .logo img{width:40px;height:40px}
+    h1{font-size:clamp(24px,3vw,32px);margin:0}
+    .muted{color:var(--muted)}
+    .warn{color:var(--warn)}
+    .banner{margin-top:8px;font-size:12px;padding:8px 10px;border-radius:10px;border:1px dashed #3a304f;background:#151026}
+    .top-actions{position:absolute;right:14px;top:14px;display:flex;gap:8px;flex-wrap:wrap}
+    .btn{padding:10px 14px;border-radius:10px;background:linear-gradient(180deg,#a06bff,#8b54ff);color:#fff;font-weight:700;border:1px solid rgba(255,255,255,.08);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+    .btn.alt{background:linear-gradient(180deg,#2a2a39,#232333)}
+    .btn.neutral{background:linear-gradient(180deg,#374151,#2b2f3a)}
+    .btn.cta{background:linear-gradient(180deg,#b07fff,#9b5cff);box-shadow:0 6px 18px rgba(155,92,255,.35)}
+    .btn[disabled]{opacity:.5;cursor:not-allowed}
+    .staking-section{margin-top:28px;padding:22px;border:1px solid var(--border);border-radius:14px;background:linear-gradient(180deg,#10101a,#0b0b10)}
+    .staking-title{margin:0 0 6px;font-size:clamp(20px,2.4vw,24px)}
+    .staking-grid{display:grid;gap:14px;margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+    .staking-card{background:linear-gradient(180deg,#141421,#12121a);border:1px solid #2a2b42;border-radius:14px;padding:16px}
+    .staking-label{color:var(--muted);font-size:12px;letter-spacing:.04em}
+    .staking-value{font-size:20px;margin-top:6px}
+    .staking-panel{margin-top:16px;border:1px solid var(--border);border-radius:12px;padding:14px;background:linear-gradient(180deg,#12121a,#0e0e15)}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+    .staking-input{flex:1;min-width:220px;background:#0f1020;color:var(--ink);border:1px solid #27283e;border-radius:10px;padding:10px 12px}
+    .actions{display:flex;gap:10px;flex-wrap:wrap}
+    .nudge{margin-top:6px;font-size:12px}
+    .nudge a{color:#c8b4ff;text-decoration:underline}
+    .debug{margin-top:10px;font-size:12px;color:#c9c9d8}
+    .debug pre{white-space:pre-wrap;background:#0f1020;border:1px solid #27283e;border-radius:10px;padding:10px}
+    #toast{position:fixed;right:16px;bottom:16px;padding:10px 14px;background:#141421;border:1px solid #2a2b42;border-radius:10px;color:#e9e9f2;box-shadow:0 10px 24px rgba(0,0,0,.35);z-index:9999;max-width:70vw;font-size:13px}
+    .est-hide{display:none}
+    .panel-title{font-size:14px;color:var(--muted);margin-top:16px}
+    .hr{height:1px;background:#25263a;border:0;margin:16px 0}
+    .tiny{font-size:12px;color:var(--muted)}
+    .tiny.ok{color:#86efac}
+    .tiny.bad{color:#fca5a5}
+    .store-chip{font-size:12px;color:#c3b5ff;border:1px solid #2a2b42;background:#171729;border-radius:8px;padding:6px 8px}
+    .tools{margin-top:18px;border:1px solid var(--border);border-radius:12px;padding:14px;background:linear-gradient(180deg,#12121a,#0f0f16)}
+    .kv{display:grid;grid-template-columns: 200px 1fr;gap:8px}
+    .kv .k{color:var(--muted)}
+    .kv .v{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace}
+    .tool-grid{display:grid;gap:12px;margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+    .tool-card{background:linear-gradient(180deg,#141421,#12121a);border:1px solid #2a2b42;border-radius:12px;padding:12px}
+    .tool-card h4{margin:0 0 6px 0;font-size:14px;color:#c9c9ff}
+    .tool-card label{font-size:12px;color:var(--muted)}
+    .tool-card input{width:100%;margin-top:6px;background:#0f1020;color:#e9e9f2;border:1px solid #27283e;border-radius:10px;padding:8px 10px}
+    .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace}
+    .queue-item{padding:8px;background:#0f1020;border:1px solid #27283e;border-radius:8px;margin-top:6px;font-size:12px}
+    .queue-item .addr{color:#c3b5ff;font-family:ui-monospace}
+    .queue-item .amt{color:#86efac;margin-left:8px}
+    .right{display:flex;gap:8px;align-items:center}
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/supra-l1-sdk/dist/index.umd.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/js-sha3/0.9.2/sha3.min.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="brand">
+        <div class="logo"><img src="svlt.png" alt="SVLT" /></div>
+        <div>
+          <h1>Stake SVLT</h1>
+          <div class="muted">Queue-based claim/withdraw • Real custody (FA stores) • v24</div>
+          <div id="net-banner" class="banner est-hide"></div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <a class="btn cta" id="btn-buy-top" href="#" target="_blank" rel="noopener" title="Swap to SVLT">Buy SVLT</a>
+        <button class="btn alt" id="btn-register" type="button" title="Create/update your staking entry">Register</button>
+        <button class="btn" id="btn-connect" type="button">Connect StarKey</button>
+      </div>
+    </header>
+
+    <section id="staking" class="staking-section">
+      <div class="right" style="justify-content:space-between">
+        <h2 class="staking-title">Stake SVLT</h2>
+        <div class="right">
+          <button class="btn neutral" id="btn-refresh-all" type="button" title="Refresh views only">Refresh</button>
+          <label class="tiny"><input type="checkbox" id="auto-refresh" /> auto-refresh 10s</label>
+        </div>
+      </div>
+      <div class="tiny">Click <b>STORE ID</b> to derive your SVLT FungibleStore from wallet + FA. Then stake.</div>
+
+      <div class="staking-grid" aria-live="polite">
+        <div class="staking-card"><div class="staking-label">Total Staked</div><div class="staking-value" data-key="totalStaked">0 SVLT</div></div>
+        <div class="staking-card"><div class="staking-label">Your Staked</div><div class="staking-value" data-key="userStaked">0 SVLT</div></div>
+        <div class="staking-card"><div class="staking-label">Rewards (preview)</div><div class="staking-value" data-key="rewards">0.00 SVLT</div></div>
+        <div class="staking-card"><div class="staking-label">APY (est.)</div><div class="staking-value" data-key="apy">-</div></div>
+      </div>
+
+      <div class="staking-panel">
+        <div class="row">
+          <input id="amount" class="staking-input" type="number" inputmode="decimal" min="1" step="0.000001" placeholder="Amount (SVLT)" />
+          <div class="actions">
+            <button class="btn alt" id="btn-derive" type="button" title="Derive your SVLT Store from wallet + FA">STORE ID</button>
+            <button class="btn" id="btn-stake" type="button">Stake</button>
+            <button class="btn" id="btn-claim-user" type="button" title="Queues a claim request">Claim</button>
+            <button class="btn alt" id="btn-withdraw" type="button">Withdraw</button>
+            <a id="btn-buy" class="btn cta" href="#" target="_blank" rel="noopener" title="Swap to SVLT">Buy SVLT</a>
+          </div>
+        </div>
+
+        <div class="nudge est-hide" id="buy-nudge">Looks low? <a id="buy-nudge-link" href="#" target="_blank" rel="noopener">Buy SVLT</a> to start staking.</div>
+        <div class="tiny" style="margin-top:6px">Store: <span id="store-chip" class="store-chip" title="">Not set</span></div>
+
+        <div class="hr"></div>
+
+        <!-- Tools: visible if ADMIN or custodians -->
+        <div id="tools" class="tools est-hide">
+          <div class="panel-title">Pool Stats</div>
+          <div class="right" style="justify-content:space-between;margin:4px 0 8px 0">
+            <div class="tiny">Live on-chain views (read-only)</div>
+            <div class="right">
+              <button class="btn neutral" id="btn-refresh-stats" type="button">Refresh Stats</button>
+              <button class="btn neutral" id="btn-refresh-queues" type="button">Refresh Queues</button>
+            </div>
+          </div>
+          <div id="pool-stats" class="kv" style="margin-top:8px"></div>
+
+          <div class="hr"></div>
+
+          <div class="tool-grid">
+            <div id="reward-tools" class="tool-card est-hide">
+              <h4>Reward Custodian</h4>
+              <label for="addr-reward-calc">Address → Reward Store ID</label>
+              <input id="addr-reward-calc" placeholder="0x… address" />
+              <div class="tiny mono" id="out-reward-store">Store: —</div>
+              <div class="row" style="margin-top:8px">
+                <input id="addr-claim-user" placeholder="0x… user to fulfill claim" />
+                <input id="obj-claim-user-store" placeholder="0x… user reward store Object<FA::FungibleStore>" />
+                <button class="btn" id="btn-claim-custodian">Fulfill Claim</button>
+                <button class="btn neutral" id="btn-reward-calc" type="button">Calc Store</button>
+              </div>
+            </div>
+
+            <div id="vault-tools" class="tool-card est-hide">
+              <h4>Vault Custodian</h4>
+              <label for="addr-vault-calc">Address → Vault Store ID</label>
+              <input id="addr-vault-calc" placeholder="0x… address" />
+              <div class="tiny mono" id="out-vault-store">Store: —</div>
+              <div class="row" style="margin-top:8px">
+                <input id="addr-withdraw-user" placeholder="0x… user to fulfill withdraw" />
+                <input id="obj-withdraw-user-store" placeholder="0x… user principal store Object" />
+                <input id="amt-withdraw-fulfill" placeholder="Amount (SVLT)" />
+                <button class="btn" id="btn-admin-process">Fulfill Withdraw</button>
+                <button class="btn neutral" id="btn-vault-calc" type="button">Calc Store</button>
+              </div>
+            </div>
+
+            <div id="queue-tools" class="tool-card est-hide">
+              <h4>Claim/Withdraw Queue</h4>
+              <div class="tiny" style="margin-bottom:8px">v24 vector views preferred; legacy fallback supported.</div>
+              <div class="tiny" style="margin-top:8px">Check pending amounts for a specific address</div>
+              <div class="row">
+                <input id="addr-pending-check" placeholder="0x… address" />
+                <button class="btn alt" id="btn-check-pending" type="button">Check Pendings</button>
+              </div>
+              <div id="pending-check-out" class="tiny mono" style="margin-top:6px">—</div>
+              <div class="hr"></div>
+              <div id="queue-dump" class="tiny mono" style="margin-top:4px"></div>
+            </div>
+
+            <div id="admin-tools" class="tool-card est-hide">
+              <h4>Admin</h4>
+              <label>Emission (notify_reward_amount)</label>
+              <input id="notify-reward" placeholder="Reward (SVLT, u128 human)" />
+              <input id="notify-duration" placeholder="Duration (seconds, u64)" />
+              <button class="btn" id="btn-notify">Notify Emission</button>
+
+              <div class="hr"></div>
+              <label>Pause</label>
+              <input id="pause-flag" placeholder="true | false" />
+              <button class="btn" id="btn-pause">set_paused</button>
+
+              <div class="hr"></div>
+              <label>Policy (set_policy)</label>
+              <input id="policy-min-payout" placeholder="min_payout (SVLT)" />
+              <input id="policy-min-interval" placeholder="min_claim_interval (sec)" />
+              <button class="btn" id="btn-policy">Update</button>
+
+              <div class="hr"></div>
+              <label>Lock (set_lock)</label>
+              <input id="policy-lock-seconds" placeholder="min_lock_seconds (sec)" />
+              <button class="btn" id="btn-lock">Update</button>
+
+              <div class="hr"></div>
+              <label>Fee per Claim (set_fee_per_claim)</label>
+              <input id="policy-fee-claim" placeholder="fee_per_claim (SVLT)" />
+              <button class="btn" id="btn-fee">Update</button>
+
+              <div class="hr"></div>
+              <label>Custodians (set_custodians)</label>
+              <input id="cust-vault" placeholder="vault_custodian 0x…" />
+              <input id="cust-reward" placeholder="reward_custodian 0x…" />
+              <button class="btn" id="btn-cust">Update</button>
+
+              <div class="hr"></div>
+              <label>Set Vault/Reward Stores (one-time)</label>
+              <input id="store-vault" placeholder="Vault store Object 0x…" />
+              <button class="btn neutral" id="btn-set-vault">set_vault_store</button>
+              <input id="store-reward" placeholder="Reward store Object 0x…" />
+              <button class="btn neutral" id="btn-set-reward">set_reward_store</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="debug">
+          <details open>
+            <summary>Wallet debug</summary>
+            <pre id="wallet-debug">Not connected.</pre>
+          </details>
+        </div>
+        <div class="muted tiny" style="margin-top:8px">
+          Uses StarKey via <code>window.starkey.supra</code> and <code>./chain_v24.json</code> + <code>./pool.json</code>. Amounts use 6 decimals (SVLT).
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ---------- globals ----------
+    const S = { provider:null, account:null, chainId:null, decimals:6,
+      isAdmin:false, isVaultCustodian:false, isRewardCustodian:false,
+      storeId:null, buyClicks: Number(localStorage.getItem('svlt_buy_clicks')||0),
+      autoTimer:null };
+    const ChainCfg = { ready:false, data:null };
+    const PoolCfg  = { ready:false, data:null };
+    const SDK = (()=> window.supraL1Sdk || window.Supra || window.supra || {})();
+
+    // Safe hex -> bytes
+    function safeHexToUint8(hex) {
+      const clean = String(hex || "").replace(/^0x/, "");
+      try {
+        if (SDK?.BCS?.HexString) return new SDK.BCS.HexString(clean).toUint8Array();
+        if (SDK?.HexString)     return new SDK.HexString(clean).toUint8Array();
+      } catch {}
+      const arr = new Uint8Array(Math.ceil(clean.length/2));
+      for (let i = 0; i < arr.length; i++) arr[i] = parseInt(clean.substr(i*2, 2) || "00", 16);
+      return arr;
+    }
+    const hexToUint8ViaSdk = safeHexToUint8;
+
+    // BCS u64 (LE)
+    function bcsU64(n) {
+      let v = BigInt(n); if (v < 0n) v = 0n;
+      const out = new Uint8Array(8);
+      for (let i = 0; i < 8; i++) { out[i] = Number(v & 0xffn); v >>= 8n; }
+      return out;
+    }
+
+    const SVLT_FA_FALLBACK = "0x2a0f3e6fb5d0f25c0d75cc4ffb93ace26757939fd4aa497c7f1dbaff7e3c6358";
+
+    function toast(msg){
+      let el = document.getElementById("toast");
+      if(!el){ el = document.createElement("div"); el.id="toast"; document.body.appendChild(el); }
+      el.textContent = msg; clearTimeout(el._t); el._t=setTimeout(()=>{el.textContent=""}, 4000);
+      console.log(msg);
+    }
+    function dumpDebug(note, extra){
+      const pre = document.getElementById("wallet-debug");
+      const info = { note, buy_clicks: S.buyClicks, location: location.href, https: location.protocol==="https:", has_starkey: !!window.starkey, has_starkey_supra: !!window?.starkey?.supra, chainId: S.chainId, account: S.account, admin: S.isAdmin, vault_custodian: S.isVaultCustodian, reward_custodian: S.isRewardCustodian, storeId: S.storeId, ...extra };
+      pre.textContent = JSON.stringify(info, null, 2);
+    }
+    async function loadJson(path){ const r = await fetch(path, { cache:'no-store' }); if(!r.ok) throw new Error('Missing '+path); return r.json(); }
+    async function loadChainJson(){
+      try { ChainCfg.data = await loadJson('./chain_v24.json'); }
+      catch { ChainCfg.data = await loadJson('./chain.json'); }
+      ChainCfg.ready = true; return ChainCfg.data;
+    }
+    async function loadPoolJson(){
+      try { PoolCfg.data = await loadJson('./pool_v24.json'); }
+      catch { try { PoolCfg.data = await loadJson('./pool.json'); } catch { PoolCfg.data = {}; } }
+      PoolCfg.ready = true; return PoolCfg.data;
+    }
+    async function waitForProvider(ms=6000){
+      const t0=Date.now(); while(Date.now()-t0<ms){ if(window?.starkey?.supra) return true; await new Promise(r=>setTimeout(r,200)); } return false;
+    }
+    function getProvider(){ return window?.starkey?.supra || null; }
+
+    // number <-> atomic
+    function toAtomic(amountStr, decimals=6){
+      const [intp, frac=""] = String(amountStr||"0").split(".");
+      const cleanInt = intp.replace(/[^\d]/g,"") || "0";
+      const cleanFrac = (frac.replace(/[^\d]/g,"")+"000000000000").slice(0,decimals);
+      return BigInt(cleanInt + cleanFrac);
+    }
+    function fromAtomicStrToHuman(val, decimals=6){
+      // Accept: string | number | bigint | [x] | [bool, x]
+      if (Array.isArray(val)) {
+        const x = val.length === 1 ? val[0] : val[1];
+        return fromAtomicStrToHuman(x, decimals);
+      }
+      if (typeof val === 'bigint') {
+        const s = val.toString();
+        const pad = Math.max(0,decimals);
+        const p = s.length>pad ? s.slice(0,-pad) : "0";
+        const f = s.length>pad ? s.slice(-pad) : s.padStart(pad,"0");
+        return Number(p+"."+f);
+      }
+      const s = String(val ?? "0").replace(/[^\d]/g,"");
+      if(s.length===0) return 0;
+      const pad = Math.max(0,decimals);
+      const p = s.length>pad ? s.slice(0,-pad) : "0";
+      const f = s.length>pad ? s.slice(-pad) : s.padStart(pad,"0");
+      return Number(p+"."+f);
+    }
+    function humanFmt(n, dp=2){ return new Intl.NumberFormat(undefined,{ minimumFractionDigits:0, maximumFractionDigits: dp }).format(n); }
+
+    function hexStrip0x(h){ return (h||"").toLowerCase().replace(/^0x/,""); }
+    function normalizeHex0x(s){ if(!s) return s; const h = String(s).trim(); return h.startsWith("0x") ? h : ("0x"+h); }
+
+    function showNetBanner(){
+      const banner = document.getElementById('net-banner');
+      if(!banner) return;
+      const cfg = ChainCfg.data||{};
+      const expected = (cfg.expected_chain_ids||[]).concat(cfg.expected_chain_id? [cfg.expected_chain_id]:[]).map(String);
+      const conn = S.chainId==null? "unknown" : String(S.chainId);
+      banner.classList.remove('est-hide');
+      if(expected.length===0){ banner.textContent = "Connected chainId: "+conn; return; }
+      const ok = expected.includes(conn);
+      banner.textContent = `Connected chainId: ${conn} • expected: ${expected.join(" or ")}${ok?" (ok)":" (mismatch)"}`;
+      if(!ok) banner.classList.add('warn');
+    }
+
+    // ---------- function name resolver (unchanged) ----------
+    function FN(name){
+      const st = ChainCfg.data?.staking || {};
+      const fallback = {
+        fn_register: 'register',
+        fn_stake: 'stake_fa',
+        fn_withdraw_request: 'withdraw_request',
+        fn_claim_user: 'claim_request',
+        fn_fulfill_claim: 'fulfill_claim_request',
+        fn_fulfill_withdraw: 'fulfill_withdraw_request',
+        fn_notify: 'notify_reward_amount',
+        fn_set_paused: 'set_paused',
+        fn_set_policy: 'set_policy',
+        fn_set_lock: 'set_lock',
+        fn_set_fee: 'set_fee_per_claim',
+        fn_reward_fund: 'reward_fund',
+        fn_vault_refill: 'vault_refill',
+        fn_set_cust: 'set_custodians',
+        fn_set_vault_store: 'set_vault_store',
+        fn_set_reward_store: 'set_reward_store',
+      };
+      return st[name] || fallback[name];
+    }
+
+    // ---------- roles ----------
+    function resolveRoleFlags(){
+      const st = (ChainCfg.data && ChainCfg.data.staking) || {};
+      const me = (S.account || "").toLowerCase();
+      S.isAdmin           = !!me && String(st.admin||"").toLowerCase()            === me;
+      S.isVaultCustodian  = !!me && String(st.vault_custodian||"").toLowerCase()  === me;
+      S.isRewardCustodian = !!me && String(st.reward_custodian||"").toLowerCase() === me;
+    }
+    function gateCustodianUI(){
+      const tools       = document.getElementById('tools');
+      const rewardBlock = document.getElementById('reward-tools');
+      const vaultBlock  = document.getElementById('vault-tools');
+      const queueBlock  = document.getElementById('queue-tools');
+      const adminBlock  = document.getElementById('admin-tools');
+
+      const canSeeReward = !!(S.isRewardCustodian || S.isAdmin);
+      const canSeeVault  = !!(S.isVaultCustodian  || S.isAdmin);
+
+      rewardBlock?.classList.toggle('est-hide', !canSeeReward);
+      vaultBlock ?.classList.toggle('est-hide', !canSeeVault);
+      queueBlock ?.classList.toggle('est-hide', !(canSeeReward || canSeeVault || S.isAdmin));
+      adminBlock ?.classList.toggle('est-hide', !S.isAdmin);
+
+      tools?.classList.toggle('est-hide', !(canSeeReward || canSeeVault || S.isAdmin));
+    }
+
+    // ---------- connect ----------
+    async function connectStarKey(){
+      try{
+        if(!ChainCfg.ready) await loadChainJson();
+        if(!PoolCfg.ready)  await loadPoolJson();
+
+        S.decimals = ChainCfg.data?.svlt?.decimals ?? 6;
+
+        const ok = await waitForProvider(6000);
+        if(!ok){ dumpDebug('Wallet not detected'); alert('StarKey not detected. Install/unlock.'); return; }
+
+        S.provider = getProvider();
+        if(S.provider?.connect) await S.provider.connect();
+
+        try { const a = await S.provider.account(); S.account = Array.isArray(a)? a[0]: a||null; } catch{}
+        try { const c = await S.provider.getChainId(); S.chainId = c?.chainId ?? c ?? null; } catch{}
+
+        const btn = document.getElementById("btn-connect");
+        if(btn && S.account) btn.textContent = S.account.slice(0,6)+"…"+S.account.slice(-4);
+
+        resolveRoleFlags();
+        gateCustodianUI();
+
+        hydrateUiFromPool();
+        await refreshAllViews();
+        await maybeShowBuyNudge();
+
+        showNetBanner();
+        dumpDebug('connected');
+
+        if(typeof S.provider.on === 'function'){
+          S.provider.on('accountChanged', async (accs)=>{
+            S.account = Array.isArray(accs)? accs[0]: (accs||null);
+            if(btn) btn.textContent = S.account? (S.account.slice(0,6)+'…'+S.account.slice(-4)) : 'Connect StarKey';
+            resolveRoleFlags();
+            gateCustodianUI();
+            S.storeId = null; setStoreChip(null);
+            toast('Account changed'); dumpDebug('accountChanged');
+            await refreshAllViews(); await maybeShowBuyNudge();
+          });
+          S.provider.on('networkChanged', async (data)=>{
+            S.chainId = data?.chainId ?? data ?? null;
+            showNetBanner(); toast('Network changed');
+            await refreshAllViews(); await maybeShowBuyNudge();
+          });
+          S.provider.on('disconnect', ()=>{ S.account = null; toast('Disconnected'); dumpDebug('disconnect'); });
+        }
+        toast('StarKey connected ✓');
+      }catch(e){ console.error(e); alert('Connect error:\n'+(e.message||e)); }
+    }
+
+    // ---------- raw tx helpers ----------
+    function buildRawTxArray({ sender, moduleAddr, moduleName, functionName, typeArgs, argBytes, txExpirySec }) {
+      const optionalArgs = { txExpiryTime: txExpirySec ?? (Math.ceil(Date.now()/1000) + 30) };
+      return [ sender, 0, moduleAddr.startsWith("0x") ? moduleAddr.slice(2) : moduleAddr, moduleName, functionName, typeArgs || [], argBytes || [], optionalArgs ];
+    }
+    async function sendRawTx(rawTxArray, dbg){
+      const p = S.provider;
+      if(!p) throw new Error('Wallet not connected');
+      const data = p.createRawTransactionData
+        ? await p.createRawTransactionData(rawTxArray)
+        : await p.request({ method:'createRawTransactionData', params: rawTxArray });
+      const res = p.sendTransaction
+        ? await p.sendTransaction({ data })
+        : await p.request({ method:'sendTransaction', params:{ data } });
+      dumpDebug('tx_sent', { ...dbg, tx: res });
+      if(!res){ throw new Error('Transaction failed or was rejected.'); }
+      return res;
+    }
+    async function callEntry(functionName, typeArgs, argBytes, note){
+      if(!ChainCfg.ready) await loadChainJson();
+      if(!S.provider || !S.account){ await connectStarKey(); if(!S.account) return; }
+      const cfg = ChainCfg.data;
+      const raw = buildRawTxArray({
+        sender: S.account,
+        moduleAddr: cfg.staking.module_addr,
+        moduleName: cfg.staking.module_name,
+        functionName,
+        typeArgs,
+        argBytes
+      });
+      dumpDebug('tx_build', { fn:functionName, note });
+      const tx = await sendRawTx(raw, { fn:functionName, note });
+      toast(`${functionName} submitted`);
+      return tx;
+    }
+
+    // ---------- STORE ID (SHA3 derivation) ----------
+    function resolveFaMetadata(){
+      const sv = ChainCfg?.data?.svlt || {};
+      const st = ChainCfg?.data?.staking || {};
+      return normalizeHex0x(
+        sv.fa_metadata || sv.fa_metadata_addr || sv.address || sv.fa || sv.root || st.fa_metadata || SVLT_FA_FALLBACK
+      );
+    }
+    function sha3StoreFrom(userHex, faHex){
+      if(!window.sha3_256) throw new Error('SHA3 library not loaded');
+      const u = hexStrip0x(userHex); const f = hexStrip0x(faHex);
+      if(!u || !f || u.length%2 || f.length%2) throw new Error('Bad hex inputs for SHA3 derivation');
+      const userBytes = new Uint8Array(u.length/2); for(let i=0;i<userBytes.length;i++) userBytes[i] = parseInt(u.substr(i*2,2),16);
+      const faBytes = new Uint8Array(f.length/2); for(let i=0;i<faBytes.length;i++) faBytes[i] = parseInt(f.substr(i*2,2),16);
+      const total = new Uint8Array(userBytes.length + faBytes.length + 1);
+      total.set(userBytes,0); total.set(faBytes,userBytes.length); total[total.length-1] = 0xFC;
+      const digestHex = sha3_256(total); return "0x"+digestHex;
+    }
+    function setStoreChip(id){
+      const chip = document.getElementById('store-chip');
+      if(!chip) return;
+      if(id){
+        S.storeId = normalizeHex0x(id);
+        chip.textContent = S.storeId.slice(0,6)+'…'+S.storeId.slice(-4);
+        chip.title = S.storeId;
+      }else{
+        chip.textContent = 'Not set'; chip.removeAttribute('title');
+      }
+    }
+    async function onDeriveStore(){
+      try{
+        if(!S.account){ await connectStarKey(); if(!S.account) throw new Error('Connect wallet first'); }
+        if(!ChainCfg.ready) await loadChainJson();
+        const user = normalizeHex0x(S.account);
+        const fa   = resolveFaMetadata();
+        const derived = sha3StoreFrom(user, fa);
+        setStoreChip(derived);
+        toast('STORE ID obtained');
+      }catch(e){ console.error(e); alert('Derivation failed: '+(e.message||e)); }
+    }
+    function calcAndRenderStoreForInput(inputId, outId){
+      try{
+        const el = document.getElementById(inputId);
+        const out = document.getElementById(outId);
+        const addr = normalizeHex0x(String(el.value||""));
+        if(!/^0x[0-9a-fA-F]+$/.test(addr)){ out.textContent = 'Store: — (bad address)'; return; }
+        const fa = resolveFaMetadata(); const id = sha3StoreFrom(addr, fa);
+        out.textContent = 'Store: '+id;
+      }catch(e){ document.getElementById(outId).textContent = 'Store: — (error)'; }
+    }
+    function getEffectiveStore(){ return normalizeHex0x(S.storeId || ''); }
+
+    // ---------- VIEW CORE ----------
+    function FQN(fn) { if(!ChainCfg.ready) throw new Error('Chain config not loaded'); const mod = ChainCfg.data.staking; return `${mod.module_addr}::${mod.module_name}::${fn}`; }
+
+    async function viewCall(fnFq, typeArgs = [], args = []) {
+      if (!S.provider) throw new Error('Wallet not connected');
+      const p = S.provider;
+
+      // normalize args to plain JSON (addresses must be 0x strings)
+      const normArgs = args.map(a => (typeof a === 'string' ? a : String(a)));
+
+      // Try several provider APIs (some wallets have different shapes)
+      try { const r = await p.request?.({ method: 'view', params: { function: fnFq, type_arguments: typeArgs, arguments: normArgs } }); if (r!=null) return (Array.isArray(r)?r:(r.result ?? r)); } catch(e){ }
+      try { const r = await p.request?.({ method: 'view', params: { functionId: fnFq, typeArguments: typeArgs, args: normArgs } }); if (r!=null) return (Array.isArray(r)?r:(r.result ?? r)); } catch(e){ }
+      try { const r = await p.view?.(fnFq, typeArgs, normArgs); if (r!=null) return (Array.isArray(r)?r:(r.result ?? r)); } catch(e){ }
+      try { const r = await p.viewFunction?.({ functionId: fnFq, typeArguments: typeArgs, args: normArgs }); if (r!=null) return (Array.isArray(r)?r:(r.result ?? r)); } catch(e){ }
+
+      throw new Error('No compatible view method found');
+    }
+
+    function viewScalar(x) {
+      if (x == null) return "0";
+      if (Array.isArray(x)) return String(x[0] ?? x[1] ?? "0");
+      if (typeof x === 'object' && 'result' in x) return viewScalar(x.result);
+      return String(x);
+    }
+
+    // Concrete views (read-only)
+    async function viewTotalStaked(){ if(!ChainCfg.ready) await loadChainJson(); if(!S.provider){ return "0"; } try { return viewScalar(await viewCall(FQN('total_staked'), [], [])); } catch(e) { console.warn('total_staked view failed', e); return "0"; } }
+    async function viewUserStaked(addr){ if(!ChainCfg.ready) await loadChainJson(); if(!S.provider){ return "0"; } try { return viewScalar(await viewCall(FQN('staked_of'), [], [normalizeHex0x(addr)])); } catch(e) { console.warn('staked_of view failed', e); return "0"; } }
+    async function viewEarnedPreview(addr){ if(!ChainCfg.ready) await loadChainJson(); if(!S.provider){ return "0"; } try { return viewScalar(await viewCall(FQN('earned_preview'), [], [normalizeHex0x(addr)])); } catch(e) { console.warn('earned_preview view failed', e); return "0"; } }
+    async function viewRewardPerTokenNow(){ if(!ChainCfg.ready) await loadChainJson(); if(!S.provider){ return "0"; } try { return viewScalar(await viewCall(FQN('reward_per_token_now'), [], [])); } catch(e) { console.warn('reward_per_token_now view failed', e); return "0"; } }
+    async function viewPoolStats(){ if(!ChainCfg.ready) await loadChainJson(); if(!S.provider){ return null; } try { const r = await viewCall(FQN('pool_stats'), [], []); return Array.isArray(r) ? r : null; } catch(e) { console.warn('pool_stats view failed', e); return null; } }
+
+    // v24 queues (preferred)
+    async function viewClaimRequestsList(){ try { const r = await viewCall(FQN('view_claim_requests'), [], []); return Array.isArray(r) ? r : []; } catch { return null; } }
+    async function viewWithdrawRequestsList(){ try { const r = await viewCall(FQN('view_withdraw_requests'), [], []); return Array.isArray(r) ? r : []; } catch { return null; } }
+
+    // v24 per-user pending amounts (return (bool, u64))
+    async function viewClaimAmountOf(addr){ try { const r = await viewCall(FQN('view_claim_amount_of'), [], [normalizeHex0x(addr)]); return Array.isArray(r) ? r : null; } catch { return null; } }
+    async function viewWithdrawalAmountOf(addr){ try { const r = await viewCall(FQN('view_withdrawal_amount_of'), [], [normalizeHex0x(addr)]); return Array.isArray(r) ? r : null; } catch { return null; } }
+
+    // Legacy fallbacks
+    async function viewWithdrawQueueLength(){ if(!S.provider) return 0; try{ const r = await viewCall(FQN('withdraw_queue_length'), [], []); const val = Array.isArray(r)? r[0] : r; return Number(val ?? 0); }catch{ return 0; } }
+    async function viewWithdrawQueueAt(index){ if(!S.provider) return null; try{ const r = await viewCall(FQN('withdraw_queue_at'), [], [String(index)]); if(Array.isArray(r) && r.length >= 2) return { user: r[0], amount: r[1], ts: r[2] ?? 0 }; return null; }catch{ return null; } }
+    async function viewClaimQueueLength(){ if(!S.provider) return 0; try{ const r = await viewCall(FQN('claim_queue_length'), [], []); const val = Array.isArray(r)? r[0] : r; return Number(val ?? 0); }catch{ return 0; } }
+    async function viewClaimQueueAt(index){ if(!S.provider) return null; try{ const r = await viewCall(FQN('claim_queue_at'), [], [String(index)]); if(Array.isArray(r) && r.length >= 2) return { user: r[0], amount: r[1], ts: r[2] ?? 0 }; return null; }catch{ return null; } }
+
+    // ---------- Queue Display ----------
+    function rowHtml(user, amountAtomic, ts){
+      const amtHuman = fromAtomicStrToHuman(String(amountAtomic ?? "0"), S.decimals);
+      const tsStr = ts ? ` • ts ${ts}` : "";
+      return `<div class="queue-item"><span class="addr">${String(user).slice(0,6)}…${String(user).slice(-4)}</span><span class="amt">${humanFmt(amtHuman, 2)} SVLT</span><span class="tiny">${tsStr}</span></div>`;
+    }
+
+    async function refreshQueues(){
+      const queueDump = document.getElementById('queue-dump');
+      if(!queueDump) return;
+      try{
+        queueDump.textContent = 'Loading...';
+
+        let claims = await viewClaimRequestsList();
+        let withdraws = await viewWithdrawRequestsList();
+
+        if (claims === null || withdraws === null) {
+          let html = "";
+          const withdrawLen = await viewWithdrawQueueLength();
+          html += `<div style="margin-bottom:12px"><strong>Withdraw Queue:</strong> ${withdrawLen} pending</div>`;
+          if(withdrawLen > 0){
+            html += '<div style="margin-bottom:8px;font-size:11px;color:var(--muted)">Withdrawal Requests:</div>';
+            for(let i = 0; i < withdrawLen; i++){
+              const item = await viewWithdrawQueueAt(i);
+              if(item){ html += rowHtml(item.user, item.amount, item.ts); }
+            }
+          }
+          const claimLen = await viewClaimQueueLength();
+          html += `<div style="margin-top:16px;margin-bottom:12px"><strong>Claim Queue:</strong> ${claimLen} pending</div>`;
+          if(claimLen > 0){
+            html += '<div style="margin-bottom:8px;font-size:11px;color:var(--muted)">Claim Requests:</div>';
+            for(let i = 0; i < claimLen; i++){
+              const item = await viewClaimQueueAt(i);
+              if(item){ html += rowHtml(item.user, item.amount, item.ts); }
+            }
+          }
+          if(withdrawLen === 0 && claimLen === 0){ html = '<div style="color:var(--muted)">No pending requests.</div>'; }
+          queueDump.innerHTML = html;
+          return;
+        }
+
+        // New list views path
+        let html = `<div style="margin-bottom:12px"><strong>Withdraw Queue:</strong> ${(withdraws||[]).length} pending</div>`;
+        if (Array.isArray(withdraws) && withdraws.length){
+          html += '<div style="margin-bottom:8px;font-size:11px;color:var(--muted)">Withdrawal Requests:</div>';
+          for (const it of withdraws){
+            const [user, amount, ts] = it;
+            html += rowHtml(user, amount, ts);
+          }
+        }
+        html += `<div style="margin-top:16px;margin-bottom:12px"><strong>Claim Queue:</strong> ${(claims||[]).length} pending</div>`;
+        if (Array.isArray(claims) && claims.length){
+          html += '<div style="margin-bottom:8px;font-size:11px;color:var(--muted)">Claim Requests:</div>';
+          for (const it of claims){
+            const [user, amount, ts] = it;
+            html += rowHtml(user, amount, ts);
+          }
+        }
+        if ((!withdraws || withdraws.length===0) && (!claims || claims.length===0)){
+          html = '<div style="color:var(--muted)">No pending requests.</div>';
+        }
+        queueDump.innerHTML = html;
+      }catch(e){ console.error('refreshQueues failed', e); queueDump.textContent = 'Error loading queues. Check console.'; }
+    }
+
+    // Per-user pending view (v24 returns (bool, amount))
+    async function checkPendingForAddress(){
+      const out = document.getElementById('pending-check-out');
+      const addr = document.getElementById('addr-pending-check')?.value?.trim();
+      if(!addr || !/^0x[0-9a-fA-F]+$/.test(addr)){ out.textContent = 'Enter a valid 0x address'; return; }
+      try{
+        const claimTup = await viewClaimAmountOf(addr);     // [found, amount]
+        const wdTup    = await viewWithdrawalAmountOf(addr);// [found, amount]
+        if (claimTup === null && wdTup === null) {
+          out.textContent = 'Per-user pending view not available in this build. Use the queues above.';
+          return;
+        }
+        const cFound = Array.isArray(claimTup) ? !!claimTup[0] : false;
+        const wFound = Array.isArray(wdTup)    ? !!wdTup[0]    : false;
+        const claimHuman = Array.isArray(claimTup) ? fromAtomicStrToHuman([0, String(claimTup[1]||"0")], S.decimals) : 0;
+        const wdHuman    = Array.isArray(wdTup)    ? fromAtomicStrToHuman([0, String(wdTup[1]||"0")], S.decimals)    : 0;
+        out.textContent = `claim: ${cFound?humanFmt(claimHuman,2):'0.00'} SVLT • withdraw: ${wFound?humanFmt(wdHuman,2):'0.00'} SVLT`;
+      }catch(e){
+        out.textContent = 'Error resolving pendings for address';
+      }
+    }
+
+    // Wallet SVLT balance (for buy nudge)
+    async function readWalletSvltBalance(){
+      try{
+        if(!S.provider || !S.account) return null;
+        const coinType = (ChainCfg?.data?.svlt?.coin_type) || null;
+        if(!coinType || !S.provider.request) return null;
+        try{ const v = await S.provider.request({ method:'getBalance', params:{ owner: S.account, coinType } }); return typeof v === 'string' ? Number(v)/1e6 : (typeof v==='number'? v/1e6 : null); }catch{}
+        if(typeof S.provider.getBalance === 'function'){ const v = await S.provider.getBalance(S.account, coinType); return typeof v === 'string' ? Number(v)/1e6 : (typeof v==='number'? v/1e6 : null); }
+        return null;
+      }catch{ return null; }
+    }
+
+    // ---------- APY calc (read-only) ----------
+    async function computeAndRenderApy(){
+      const el = document.querySelector('[data-key="apy"]'); if(!el) return;
+      if(!ChainCfg.ready) await loadChainJson(); if(!S.provider){ el.textContent = '-'; return; }
+      const MULTIPLIER_BASE = 1000000000000000000n;
+      const SECONDS_YEAR = 31557600n;
+      try {
+        const stats = await viewPoolStats();
+        if (!Array.isArray(stats) || stats.length < 7) { el.textContent = '-'; return; }
+        const reward_rate = BigInt(String(stats[0] ?? "0"));
+        const rpt_stored  = BigInt(String(stats[1] ?? "0"));
+        const rpt_now     = BigInt(String(stats[2] ?? "0"));
+        const tot_weight  = BigInt(String(stats[3] ?? "0"));
+        const last_up     = BigInt(String(stats[4] ?? "0"));
+        const nowTs       = BigInt(String(stats[6] ?? "0"));
+        let aprPctStr = '-';
+        const dt = nowTs > last_up ? (nowTs - last_up) : 0n;
+        if (dt > 0n) {
+          const deltaRPT = rpt_now > rpt_stored ? (rpt_now - rpt_stored) : 0n;
+          if (deltaRPT > 0n) {
+            const rate_per_sec_scaled = deltaRPT / dt;
+            const aprBpTimes100 = (rate_per_sec_scaled * SECONDS_YEAR * 10000n) / MULTIPLIER_BASE;
+            const aprPct = Number(aprBpTimes100) / 100;
+            aprPctStr = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(aprPct) + '%';
+          }
+        }
+        if (aprPctStr === '-') {
+          if (reward_rate > 0n && tot_weight > 0n) {
+            const rate_per_sec_scaled = (reward_rate * MULTIPLIER_BASE) / tot_weight;
+            const aprBpTimes100 = (rate_per_sec_scaled * SECONDS_YEAR * 10000n) / MULTIPLIER_BASE;
+            const aprPct = Number(aprBpTimes100) / 100;
+            aprPctStr = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(aprPct) + '%';
+          }
+        }
+        if (aprPctStr === '-') {
+          const sampleRpt = async () => { const r = await viewCall(FQN('reward_per_token_now'), [], []); return BigInt(String(viewScalar(r))); };
+          const r1 = await sampleRpt(); await new Promise(r => setTimeout(r, 1200)); const r2 = await sampleRpt();
+          const dR = r2 > r1 ? (r2 - r1) : 0n;
+          if (dR > 0n) {
+            const rate_per_sec_scaled = dR;
+            const aprBpTimes100 = (rate_per_sec_scaled * SECONDS_YEAR * 10000n) / MULTIPLIER_BASE;
+            const aprPct = Number(aprBpTimes100) / 100;
+            aprPctStr = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(aprPct) + '%';
+          }
+        }
+        el.textContent = aprPctStr;
+      } catch (e) { console.warn('APY calc failed', e); el.textContent = '-'; }
+    }
+
+    // ---------- pool.json -> UI ----------
+    function resolveBuyUrl(){
+      const DEFAULT_BUY = "https://app.atmos.ag/en/swap?sellToken=0x9176f70f125199a3e3d5549ce795a8e906eed75901d535ded623802f15ae3637%3A%3Acdp_multi%3A%3ACASH&buyToken=0x2a0f3e6fb5d0f25c0d75cc4ffb93ace26757939fd4aa497c7f1dbaff7e3c6358%3A%3Asupra_coin%3A%3ASupraCoin";
+      const base = PoolCfg.data?.ui?.priceLink || DEFAULT_BUY;
+      const u = new URL(base, location.href); u.searchParams.set('ref', 'svlt-site'); return u.toString();
+    }
+    function hydrateUiFromPool(){
+      const buyUrl = resolveBuyUrl();
+      for (const id of ['btn-buy','btn-buy-top','buy-nudge-link']) {
+        const el = document.getElementById(id);
+        if (el) el.href = buyUrl;
+      }
+    }
+
+    // ---------- actions (user) ----------
+    // IMPORTANT: Register path unchanged (no args) — per your “DO NOT TOUCH”
+    async function onRegister(){
+      await callEntry(FN('fn_register'), [], [], 'register');
+      await refreshAllViews();
+    }
+    async function onStake(){
+      try{
+        const store = getEffectiveStore();
+        const amt   = document.getElementById('amount')?.value || '0';
+        if(!/^0x[0-9a-fA-F]+$/.test(store)){ alert('Store not set. Click STORE ID first.'); return; }
+        const atomic = toAtomic(amt, S.decimals);
+        const minWei = PoolCfg.data?.params?.minStakeWei ? BigInt(String(PoolCfg.data.params.minStakeWei)) : (PoolCfg.data?.ui?.minStakeWei ? BigInt(String(PoolCfg.data.ui.minStakeWei)) : 0n);
+        if(atomic<=0n){ alert('Enter amount to stake'); return; }
+        if(minWei>0n && atomic<minWei){ alert(`Minimum stake is ${Number(minWei)/1e6} SVLT`); return; }
+        const argBytes = [ hexToUint8ViaSdk(store), bcsU64(atomic) ];
+        await callEntry(FN('fn_stake'), [], argBytes, 'stake_fa');
+        await refreshAllViews();
+      }catch(e){ console.error(e); alert('Stake error: '+(e.message||e)); }
+    }
+    async function onClaimUser(){
+      await callEntry(FN('fn_claim_user'), [], [], 'claim_request');
+      await refreshAllViews();
+    }
+    async function onWithdraw(){
+      const amt = document.getElementById('amount')?.value || '0';
+      const atomic = toAtomic(amt, S.decimals);
+      if(atomic<=0n){ alert('Enter amount to withdraw'); return; }
+      const argBytes = [ bcsU64(atomic) ];
+      await callEntry(FN('fn_withdraw_request'), [], argBytes, 'withdraw_request');
+      await refreshAllViews();
+    }
+
+    // ---------- actions (custodians) ----------
+    function requireAddr(inputId){
+      const v = document.getElementById(inputId)?.value?.trim();
+      if(!v || !/^0x[0-9a-fA-F]+$/.test(v)){ alert('Enter a valid 0x address'); throw new Error('bad address'); }
+      return normalizeHex0x(v);
+    }
+    function requireObj(inputId){
+      const v = document.getElementById(inputId)?.value?.trim();
+      if(!v || !/^0x[0-9a-fA-F]+$/.test(v)){ alert('Enter a valid 0x object id'); throw new Error('bad object'); }
+      return normalizeHex0x(v);
+    }
+    function requireAmount(inputId){
+      const v = document.getElementById(inputId)?.value || '0';
+      const n = toAtomic(v, S.decimals);
+      if(n<=0n){ alert('Enter a positive amount'); throw new Error('bad amount'); }
+      return n;
+    }
+
+    async function onFulfillClaim(){
+      const user = requireAddr('addr-claim-user');
+      const userStoreObj = requireObj('obj-claim-user-store');
+      const args = [ hexToUint8ViaSdk(user), hexToUint8ViaSdk(userStoreObj) ];
+      await callEntry(FN('fn_fulfill_claim'), [], args, 'fulfill_claim_request');
+      await refreshAllViews(); await refreshQueues();
+    }
+
+    async function onFulfillWithdraw(){
+      const user = requireAddr('addr-withdraw-user');
+      const userStoreObj = requireObj('obj-withdraw-user-store');
+      const amount = requireAmount('amt-withdraw-fulfill');
+      const args = [ hexToUint8ViaSdk(user), hexToUint8ViaSdk(userStoreObj), bcsU64(amount) ];
+      await callEntry(FN('fn_fulfill_withdraw'), [], args, 'fulfill_withdraw_request');
+      await refreshAllViews(); await refreshQueues();
+    }
+
+    async function onRewardFund(){
+      const fromObj = requireObj('obj-reward-from');
+      const amt = requireAmount('amt-reward-fund');
+      const args = [ hexToUint8ViaSdk(fromObj), bcsU64(amt) ];
+      await callEntry(FN('fn_reward_fund'), [], args, 'reward_fund');
+      await refreshAllViews();
+    }
+    async function onVaultRefill(){
+      const fromObj = requireObj('obj-vault-from');
+      const amt = requireAmount('amt-vault-refill');
+      const args = [ hexToUint8ViaSdk(fromObj), bcsU64(amt) ];
+      await callEntry(FN('fn_vault_refill'), [], args, 'vault_refill');
+      await refreshAllViews();
+    }
+
+    // ---------- actions (admin) ----------
+    async function onNotify(){
+      const r = document.getElementById('notify-reward')?.value || '0';
+      const d = document.getElementById('notify-duration')?.value || '0';
+      const rewardU128 = BigInt(toAtomic(r, S.decimals));
+      const durU64 = BigInt(String(Math.max(0, Number(d)|0)));
+      if(rewardU128<=0n || durU64<=0n){ alert('Enter reward and duration'); return; }
+      const args = [ bcsU64(rewardU128), bcsU64(durU64) ];
+      await callEntry(FN('fn_notify'), [], args, 'notify_reward_amount');
+      await refreshAllViews();
+    }
+    async function onPaused(){
+      const v = (document.getElementById('pause-flag')?.value || '').toLowerCase().trim();
+      const flag = (v === 'true' || v === '1' || v === 'yes');
+      const args = [ new Uint8Array([flag?1:0]) ];
+      await callEntry(FN('fn_set_paused'), [], args, 'set_paused');
+      await refreshAllViews();
+    }
+    async function onPolicy(){
+      const minPay = document.getElementById('policy-min-payout')?.value || '0';
+      const minInt = document.getElementById('policy-min-interval')?.value || '0';
+      const payoutU128 = BigInt(toAtomic(minPay, S.decimals));
+      const intU64 = BigInt(String(Math.max(0, Number(minInt)|0)));
+      if(payoutU128<=0n || intU64<=0n){ alert('Enter min_payout and interval'); return; }
+      const args = [ bcsU64(payoutU128), bcsU64(intU64) ];
+      await callEntry(FN('fn_set_policy'), [], args, 'set_policy');
+      await refreshAllViews();
+    }
+    async function onLock(){
+      const secs = BigInt(String(Math.max(0, Number(document.getElementById('policy-lock-seconds')?.value||0)|0)));
+      const args = [ bcsU64(secs) ];
+      await callEntry(FN('fn_set_lock'), [], args, 'set_lock');
+      await refreshAllViews();
+    }
+    async function onFee(){
+      const fee = toAtomic(document.getElementById('policy-fee-claim')?.value||'0', S.decimals);
+      const args = [ bcsU64(fee) ];
+      await callEntry(FN('fn_set_fee'), [], args, 'set_fee_per_claim');
+      await refreshAllViews();
+    }
+    async function onCust(){
+      const v = requireAddr('cust-vault');
+      const r = requireAddr('cust-reward');
+      const args = [ hexToUint8ViaSdk(v), hexToUint8ViaSdk(r) ];
+      await callEntry(FN('fn_set_cust'), [], args, 'set_custodians');
+      await refreshAllViews();
+    }
+    async function onSetVaultStore(){
+      const obj = requireObj('store-vault');
+      await callEntry(FN('fn_set_vault_store'), [], [ hexToUint8ViaSdk(obj) ], 'set_vault_store');
+      await refreshAllViews();
+    }
+    async function onSetRewardStore(){
+      const obj = requireObj('store-reward');
+      await callEntry(FN('fn_set_reward_store'), [], [ hexToUint8ViaSdk(obj) ], 'set_reward_store');
+      await refreshAllViews();
+    }
+
+    // BUY click tracking
+    function trackBuyClick(e){
+      try{ S.buyClicks += 1; localStorage.setItem('svlt_buy_clicks', String(S.buyClicks)); dumpDebug('buy_click', { clicks: S.buyClicks, href: e.currentTarget?.href }); }catch{}
+    }
+
+    // render helpers
+    function setText(key, text){ const el = document.querySelector(`[data-key="${key}"]`); if(el) el.textContent = text; }
+    function iso(ts){ try{ return new Date(Number(ts)*1000).toISOString().replace('T',' ').replace('.000Z',' UTC'); }catch{ return String(ts); } }
+
+    async function renderPoolStats(){
+      const statsEl = document.getElementById('pool-stats'); if(!statsEl) return;
+      const s = await viewPoolStats();
+      if(!s){ statsEl.innerHTML = '<div class="k">Status</div><div class="v">Unavailable</div>'; return; }
+      const [reward_rate, rpt_stored, rpt_now, tot_w_u64, last_up, period_finish, now] = s.map(String);
+      const rpt_view = await viewRewardPerTokenNow().catch(()=> "0");
+      const remain   = (Number(now) < Number(period_finish)) ? (Number(period_finish)-Number(now))+'s' : 'finished';
+      statsEl.innerHTML = `
+        <div class="k">Reward rate</div><div class="v">${reward_rate} atomic/sec</div>
+        <div class="k">RPT (stored)</div><div class="v">${rpt_stored}</div>
+        <div class="k">RPT (now, pool_stats)</div><div class="v">${rpt_now}</div>
+        <div class="k">RPT (view)</div><div class="v">${rpt_view}</div>
+        <div class="k">Total weighted supply</div><div class="v">${tot_w_u64} atomic</div>
+        <div class="k">Last update</div><div class="v">${iso(last_up)}</div>
+        <div class="k">Period finish</div><div class="v">${iso(period_finish)} (${remain})</div>
+        <div class="k">Chain now</div><div class="v">${iso(now)}</div>
+      `;
+    }
+
+    // Refresh views (cards + stats)
+    async function refreshCards(){
+      try{
+        const totStr = await viewTotalStaked(); const totHuman = fromAtomicStrToHuman(totStr, S.decimals);
+        setText('totalStaked', `${humanFmt(totHuman, 2)} SVLT`);
+        const me = S.account || '0x0';
+        const userStkStr = await viewUserStaked(me); const userStkHuman = fromAtomicStrToHuman(userStkStr, S.decimals);
+        setText('userStaked', `${humanFmt(userStkHuman, 2)} SVLT`);
+        const rewStr = await viewEarnedPreview(me); const rewHuman = fromAtomicStrToHuman(rewStr, S.decimals);
+        setText('rewards', `${humanFmt(rewHuman, 2)} SVLT`);
+        await computeAndRenderApy();
+      }catch(e){ console.warn('refreshCards failed', e); }
+    }
+
+    async function refreshAllViews(){
+      await refreshCards();
+      await renderPoolStats();
+    }
+
+    async function maybeShowBuyNudge(){
+      const el = document.getElementById('buy-nudge'); const link = document.getElementById('buy-nudge-link');
+      if(!el || !link) return;
+      try{
+        const bal = await readWalletSvltBalance();
+        if(bal == null){ el.classList.add('est-hide'); return; }
+        if(bal < 0.000001){ link.href = resolveBuyUrl(); el.classList.remove('est-hide'); }
+        else { el.classList.add('est-hide'); }
+      }catch{ el.classList.add('est-hide'); }
+    }
+
+    // ---------- bootstrap ----------
+    window.addEventListener('DOMContentLoaded', async ()=>{
+      // User actions
+      document.getElementById('btn-connect')?.addEventListener('click', connectStarKey);
+      document.getElementById('btn-register')?.addEventListener('click', onRegister); // UNCHANGED
+      document.getElementById('btn-stake')?.addEventListener('click', onStake);
+      document.getElementById('btn-claim-user')?.addEventListener('click', onClaimUser);
+      document.getElementById('btn-withdraw')?.addEventListener('click', onWithdraw);
+      document.getElementById('btn-derive')?.addEventListener('click', onDeriveStore);
+
+      // Tools & admin
+      document.getElementById('btn-reward-calc')?.addEventListener('click', ()=>calcAndRenderStoreForInput('addr-reward-calc','out-reward-store'));
+      document.getElementById('btn-vault-calc') ?.addEventListener('click', ()=>calcAndRenderStoreForInput('addr-vault-calc','out-vault-store'));
+      document.getElementById('btn-refresh-queues')?.addEventListener('click', refreshQueues);
+      document.getElementById('btn-refresh-stats')?.addEventListener('click', renderPoolStats);
+      document.getElementById('btn-claim-custodian')?.addEventListener('click', onFulfillClaim);
+      document.getElementById('btn-admin-process') ?.addEventListener('click', onFulfillWithdraw);
+      document.getElementById('btn-check-pending')?.addEventListener('click', checkPendingForAddress);
+
+      document.getElementById('btn-reward-fund')?.addEventListener('click', onRewardFund);
+      document.getElementById('btn-vault-refill')?.addEventListener('click', onVaultRefill);
+
+      document.getElementById('btn-notify')?.addEventListener('click', onNotify);
+      document.getElementById('btn-pause') ?.addEventListener('click', onPaused);
+      document.getElementById('btn-policy')?.addEventListener('click', onPolicy);
+      document.getElementById('btn-lock')  ?.addEventListener('click', onLock);
+      document.getElementById('btn-fee')   ?.addEventListener('click', onFee);
+      document.getElementById('btn-cust')  ?.addEventListener('click', onCust);
+      document.getElementById('btn-set-vault') ?.addEventListener('click', onSetVaultStore);
+      document.getElementById('btn-set-reward')?.addEventListener('click', onSetRewardStore);
+
+      document.getElementById('btn-buy')?.addEventListener('click', trackBuyClick);
+      document.getElementById('btn-buy-top')?.addEventListener('click', trackBuyClick);
+      document.getElementById('buy-nudge-link')?.addEventListener('click', trackBuyClick);
+
+      // Views refresh button & auto-refresh
+      document.getElementById('btn-refresh-all')?.addEventListener('click', async ()=>{ await refreshAllViews(); await refreshQueues(); });
+      document.getElementById('auto-refresh')?.addEventListener('change', (e)=>{
+        if (e.currentTarget.checked) {
+          if (S.autoTimer) clearInterval(S.autoTimer);
+          S.autoTimer = setInterval(async ()=>{ await refreshAllViews(); await refreshQueues(); }, 10000);
+        } else {
+          if (S.autoTimer) clearInterval(S.autoTimer);
+          S.autoTimer = null;
+        }
+      });
+
+      // Initial static zeros
+      const root = document.getElementById('staking');
+      if(root){
+        const fmt=(n,o)=>new Intl.NumberFormat(undefined,o).format(n);
+        root.querySelector('[data-key="totalStaked"]').textContent = fmt(0,{maximumFractionDigits:2})+' SVLT';
+        root.querySelector('[data-key="userStaked"]').textContent  = fmt(0,{maximumFractionDigits:2})+' SVLT';
+        root.querySelector('[data-key="rewards"]').textContent     = fmt(0,{minimumFractionDigits:2,maximumFractionDigits:2})+' SVLT';
+        root.querySelector('[data-key="apy"]').textContent         = '-';
+      }
+
+      await loadChainJson().catch(err=>console.warn(err));
+      await loadPoolJson().catch(err=>console.warn(err));
+
+      if(window?.starkey?.supra){
+        try{
+          S.provider = getProvider();
+          const a = await S.provider.account().catch(()=>null);
+          if(a){ S.account = Array.isArray(a)? a[0]: a; }
+          const c = await S.provider.getChainId().catch(()=>null);
+          if(c){ S.chainId = c?.chainId ?? c; }
+          if(S.account){ document.getElementById("btn-connect").textContent = S.account.slice(0,6)+"…"+S.account.slice(-4); }
+        }catch{}
+      }
+
+      resolveRoleFlags();
+      gateCustodianUI();
+      hydrateUiFromPool();
+      showNetBanner();
+      dumpDebug('page loaded');
+
+      if (S.provider) {
+        await refreshAllViews().catch(()=>{});
+        await refreshQueues().catch(()=>{});
+        await maybeShowBuyNudge().catch(()=>{});
+      }
+    });
+  </script>
+</body>
+</html>
+
+
+
+

@@ -1,0 +1,47 @@
+{
+  "params": {
+    // Reward emission rate per second (1.2e17 = 0.12 SVLT/sec)
+    "rewardRatePerSec": "120000000000000000",
+
+    // APY calibration parameters
+    "secondsPerYear": "31557600",
+    "multiplierBase": "1000000000000000000",
+
+    // Minimum stake (1 SVLT = 1e6 base units)
+    "minStakeWei": "1000000",
+
+    // Optional reserve or cap tracking for future analytics
+    "poolCapWei": "1000000000000000000000000",
+    "rewardReserveWei": "50000000000000000000000"
+  },
+
+  "ui": {
+    // Dynamic APY auto-update toggle
+    "defaultApyDynamic": true,
+
+    // Display decimals (for better UI consistency)
+    "decimalsDisplay": 2,
+
+    // Fallback APY to show if no on-chain slope is detected
+    "fallbackApyPercent": 12.5,
+
+    // Minimum stake in SVLT (human-readable)
+    "minStakeDisplay": "1.0",
+
+    // Atmos price link (for “Swap” / “Buy SVLT” buttons)
+    "priceLink": "https://app.atmos.ag/en/swap?sellToken=0x9176f70f125199a3e3d5549ce795a8e906eed75901d535ded623802f15ae3637%3A%3Acdp_multi%3A%3ACASH&buyToken=0x2a0f3e6fb5d0f25c0d75cc4ffb93ace26757939fd4aa497c7f1dbaff7e3c6358%3A%3Asupra_coin%3A%3ASupraCoin",
+
+    // Optional display fields for front-end stats
+    "poolName": "Supra Vault Staking v24",
+    "network": "Supra Mainnet",
+    "tokenSymbol": "SVLT",
+    "tokenAddress": "0x2a0f3e6fb5d0f25c0d75cc4ffb93ace26757939fd4aa497c7f1dbaff7e3c6358",
+    "rewardToken": "SVLT",
+
+    // Default color theme (UI only)
+    "theme": {
+      "primary": "#7a5cff",
+      "accent": "#b793ff"
+    }
+  }
+}

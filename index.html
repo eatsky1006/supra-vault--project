@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Supra Vault — Community-Driven Wealth</title>
+  <meta name="description" content="Supra Vault (SVLT) — A community-driven vault investing in projects across the Supra ecosystem.">
+  <meta name="robots" content="index,follow">
+  <meta name="theme-color" content="#0b0b0f">
+  <link rel="canonical" href="https://supravault.live/">
+
+  <!-- Social preview -->
+  <meta property="og:title" content="Supra Vault — Community-Driven Wealth" />
+  <meta property="og:description" content="SVLT — Graduated on Atmos. Community-Driven Wealth on the Supra Network." />
+  <meta property="og:image" content="https://supravault.live/banner.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://supravault.live/" />
+  <meta property="og:site_name" content="Supra Vault" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Supra Vault — Community-Driven Wealth" />
+  <meta name="twitter:description" content="SVLT — Graduated on Atmos. Community-Driven Wealth on the Supra Network." />
+  <meta name="twitter:image" content="https://supravault.live/banner.png" />
+
+  <!-- Icons / Manifest -->
+  <link rel="icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.json">
+
+  <!-- Helpers used by APY calc -->
+  <script>
+    function aprToApy(apr){ return Math.pow(1 + (apr/365), 365) - 1; }
+    function computeApr(rewardRatePerSecond, rewardTokenPrice, totalStakedAmount, svltPrice){
+      const secondsInYear = 31536000;
+      if (!rewardRatePerSecond || !rewardTokenPrice || !totalStakedAmount || !svltPrice) return 0;
+      return (rewardRatePerSecond * secondsInYear * rewardTokenPrice) / (totalStakedAmount * svltPrice);
+    }
+  </script>
+
+  <!-- Optional SDK; not required for wallet connect -->
+  <script
+    src="https://cdn.jsdelivr.net/npm/supra-l1-sdk@latest/dist/index.umd.js"
+    defer
+    onerror="console.warn('Supra SDK failed to load; wallet connect does not depend on it.')">
+  </script>
+
+  <style>
+    :root{
+      --bg:#0b0b0f; --card:#121218; --ink:#e9e9f2; --muted:#a9a9b8;
+      --accent:#9b5cff; --ring:#7e3af2; --border:#1f2030;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,'Helvetica Neue',Arial,sans-serif;
+      line-height:1.5;color-scheme: dark}
+    a{color:var(--accent);text-decoration:none}
+    .wrap{max-width:1100px;width:min(1100px,92vw);margin:0 auto;padding:24px}
+    .hero{position:relative;border:1px solid var(--border);border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#10101a,#0c0c12)}
+    .hero img{display:block;width:100%;height:auto}
+    .hero .media{display:block;width:100%;height:auto;aspect-ratio:16/9}
+    .section{margin-top:28px;padding:22px;border:1px solid var(--border);border-radius:14px;background:linear-gradient(180deg,#10101a,#0b0b10);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+    .grid{display:grid;gap:16px}
+    @media(min-width:900px){.grid-3{grid-template-columns:repeat(3,1fr)}}
+    .card{background:linear-gradient(180deg,#141421,#12121a);border:1px solid var(--border);border-radius:14px;padding:18px;transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease}
+    .card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.35), 0 0 0 1px rgba(155,92,255,.08) inset;border-color:#262741}
+    .card h3{margin:0 0 8px;font-size:19px;letter-spacing:.04em}
+    h1{font-size:clamp(28px,3.2vw,36px);letter-spacing:.02em}
+    h2{font-size:clamp(20px,2.4vw,24px);letter-spacing:.02em}
+    .muted{color:var(--muted)}
+    .row{display:flex;gap:12px;flex-wrap:wrap}
+    .ai-center{align-items:center}.jc-between{justify-content:space-between}.gap-14{gap:14px}.gap-10{gap:10px}
+    .mt-0{margin-top:0}.mb-0{margin-bottom:0}.mt-12{margin-top:12px}.fs-13{font-size:13px}
+    .badge{display:inline-block;padding:6px 10px;border:1px solid var(--border);border-radius:999px;background:#131320;color:var(--ink);font-size:12px;letter-spacing:.04em}
+    .logo{width:90px;height:90px;border-radius:50%;border:1px solid var(--border);background:#141420;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
+    .logo img{width:64px;height:64px}
+    footer{margin:36px 0 20px;color:var(--muted);font-size:13px;text-align:center}
+    .btn-download,.btn{
+      display:inline-block;padding:10px 18px;border-radius:10px;background:linear-gradient(180deg,#a06bff,#8b54ff);
+      color:#fff;text-decoration:none;font-weight:700;letter-spacing:.02em;border:1px solid rgba(255,255,255,.08);
+      box-shadow:0 6px 18px rgba(155,92,255,.35);transition:transform .2s ease, box-shadow .2s ease, filter .2s ease;
+    }
+    .btn-download:hover,.btn:hover{transform:translateY(-1px);filter:saturate(1.08);box-shadow:0 10px 26px rgba(155,92,255,.48)}
+    .btn:focus-visible,.btn-download:focus-visible,.badge-link:focus-visible,.badge-graduated:focus-visible{outline:2px solid var(--ring);outline-offset:2px;border-radius:8px}
+    .brand{display:flex;align-items:center;gap:10px}
+    .badge-graduated{
+      font-size:12px;padding:4px 8px;border-radius:999px;background:linear-gradient(180deg,#3b1a4c,#2f153d);color:#caa8ff;border:1px solid #6f3aa6;white-space:nowrap;transition:all .25s ease;
+    }
+    .badge-graduated:hover{background:linear-gradient(180deg,#522774,#3a1d51);color:#fff;box-shadow:0 0 12px rgba(155,92,255,0.4)}
+    .badge-link{display:inline-block;padding:6px 10px;border:1px solid var(--border);border-radius:999px;background:#131320;color:var(--ink);font-size:12px;letter-spacing:.04em;text-decoration:none;transition:all .25s ease}
+    .badge-link:hover{background:rgba(155,92,255,0.12);color:#c4a6ff;box-shadow:0 0 12px rgba(155,92,255,0.22)}
+    .road .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;justify-items:center}
+    .road img{width:100%;max-width:260px;height:auto;border-radius:12px;border:1px solid var(--border);background:#0e0e14;box-shadow:0 0 8px rgba(0,0,0,0.3);transition: transform .2s ease, box-shadow .2s ease}
+    .road img:hover{transform: scale(1.03); box-shadow:0 0 14px rgba(155,92,255,0.4)}
+    @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+    .skip-link{position:absolute;left:-999px;top:auto;width:1px;height:1px;overflow:hidden}
+    .skip-link:focus{left:16px;top:16px;width:auto;height:auto;background:#131320;color:#fff;padding:8px 12px;border-radius:8px;border:1px solid var(--border);z-index:1000}
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="wrap">
+    <header class="hero" role="banner">
+      <picture class="media">
+        <source srcset="banner.webp" type="image/webp">
+        <img src="banner.png" alt="Supra Vault — Community-Driven Wealth on the Supra Network" fetchpriority="high" decoding="async">
+      </picture>
+    </header>
+
+    <main id="main" role="main">
+      <section class="section">
+        <div class="row ai-center jc-between">
+          <div class="row gap-14 ai-center">
+            <div class="logo"><img src="svlt.png" alt="SVLT logo" loading="lazy" decoding="async"></div>
+            <div class="brand">
+              <div>
+                <h1 class="mb-0">SVLT — Supra Vault Token</h1>
+                <div class="muted">Community-Driven Wealth on the Supra Network</div>
+              </div>
+              <a href="https://app.atmos.ag/en/swap?sellToken=0x0000000000000000000000000000000000000000000000000000000000000001%3A%3Asupra_coin%3A%3ASupraCoin&buyToken=0x2a0f3e6fb5d0f25c0d75cc4ffb93ace26757939fd4aa497c7f1dbaff7e3c6358"
+                 target="_blank" rel="noopener noreferrer"
+                 class="badge-graduated" title="View on Atmos DEX">Graduated on Atmos</a>
+            </div>
+          </div>
+          <div class="row gap-10 ai-center">
+            <a href="https://app.atmos.ag/en/earn/pools/0x5bf50161a69779556081887daf0eea6d03f4778944d53f87555f522fc249047a"
+               target="_blank" rel="noopener noreferrer" class="badge-link">Ticker: SVLT</a>
+            <a href="https://suprascan.io/fa/0x2a0f3e6fb5d0f25c0d75cc4ffb93ace26757939fd4aa497c7f1dbaff7e3c6358/f?tab=holders&pageNo=1&rows=10"
+               target="_blank" rel="noopener noreferrer" class="badge-link">Network: Supra</a>
+            <a class="btn" href="https://crystara.trade/marketplace/supravault" target="_blank" rel="noopener noreferrer">Mint</a>
+            <a class="btn" href="staking.html">Stake</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 class="mt-0">About Supra Vault</h2>
+        <p>Supra Vault (SVLT) is a community-driven vault that allocates capital to promising projects within the Supra ecosystem and returns value to members via rewards, revenue sharing, and curated access. Membership is issued as SFTs across three tiers — Community, Elite, and Founder — with upgrade paths through burns and quests.</p>
+        <p class="muted fs-13">This site is informational only and does not constitute financial advice. Participation involves risk. Do your own research.</p>
+      </section>
+
+      <section class="section">
+        <h2 class="mt-0">Membership Tiers</h2>
+        <div class="grid grid-3">
+          <div class="card"><h3>Community Edition</h3><div class="muted">Base access, vault updates, holder allowlists, and entry-level rewards.</div></div>
+          <div class="card"><h3>Elite Edition</h3><div class="muted">Higher reward multipliers, priority allowlists, gated research briefs.</div></div>
+          <div class="card"><h3>Founder Edition</h3><div class="muted">Top-tier perks: early allocations, advisory votes, exclusive drops.</div></div>
+        </div>
+      </section>
+
+      <!-- Roadmap -->
+      <section class="section road">
+        <h2 class="mt-0">Roadmap</h2>
+        <div class="grid">
+          <img src="1.webp" alt="Website Launch — The vault opens to the world" loading="lazy" decoding="async">
+          <img src="2.webp" alt="NFT Collection — Mint your key to the vault" loading="lazy" decoding="async">
+          <img src="3.webp" alt="SVLT Launch — The vault powers up" loading="lazy" decoding="async">
+          <img src="4.webp" alt="The Vaultverse — Community takes control" loading="lazy" decoding="async">
+        </div>
+      </section>
+
+      <!-- Litepaper -->
+      <section class="section">
+        <h2 class="mt-0">Litepaper</h2>
+        <ul>
+          <li>📄 <a href="Litepaper%20v3.0%20%E2%80%93%20Pre-Graduation%20Phase.pdf" target="_blank" rel="noopener">v3.0 — Pre-Graduation</a></li>
+          <li>📄 <a href="Litepaper%20v3.1%20%E2%80%93%20Post-Graduation%20%20Live%20on%20Atmos.pdf" target="_blank" rel="noopener">v3.1 — Post-Graduation (Live on Atmos)</a></li>
+        </ul>
+        <div class="mt-12">
+          <a href="Litepaper%20v3.1%20%E2%80%93%20Post-Graduation%20%20Live%20on%20Atmos.pdf" target="_blank" class="btn-download">📄 Read the Supra Vault Litepaper v3.1</a>
+        </div>
+      </section>
+
+      <!-- Staking (demo UI) -->
+      <section id="staking" class="staking-section">
+        <div class="staking-head">
+          <h2 class="staking-title">Stake SVLT</h2>
+          <div class="muted">Secure yields in the Supra Vault with real-time updates</div>
+        </div>
+
+        <div class="staking-grid">
+          <div class="staking-card"><div class="staking-label">Total Staked</div><div class="staking-value" data-key="totalStaked">0 SVLT</div></div>
+          <div class="staking-card"><div class="staking-label">Rewards</div><div class="staking-value" data-key="rewards">0.00 SVLT</div><button class="btn" data-action="claim">Claim</button></div>
+          <div class="staking-card"><div class="staking-label">TVL</div><div class="staking-value" data-key="tvl">$0</div></div>
+        </div>
+
+        <div class="staking-panel">
+          <div class="staking-inputs">
+            <input id="stakeAmount" class="staking-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Amount (SVLT)" aria-label="Stake amount" />
+            <div class="staking-actions">
+              <button class="btn" data-action="stake">Stake</button>
+              <button class="btn" data-action="unstake">Unstake</button>
+            </div>
+          </div>
+          <div class="muted" style="font-size:13px;margin-top:8px">Demo UI — values are simulated. Connect to your staking backend later.</div>
+        </div>
+      </section>
+
+      <style>
+        .staking-section{margin-top:28px;padding:22px;border:1px solid #1f2030;border-radius:14px;background:linear-gradient(180deg,#10101a,#0b0b10);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+        .staking-title{margin:0 0 6px;font-size:clamp(20px,2.4vw,24px);letter-spacing:.02em}
+        .staking-grid{display:grid;gap:14px;margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+        .staking-card{background:linear-gradient(180deg,#141421,#12121a);border:1px solid #2a2b42;border-radius:14px;padding:16px;position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,0.04);transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease}
+        .staking-card::before{content:"";position:absolute;inset:0;border-radius:14px;padding:1px;background:linear-gradient(135deg,rgba(192,150,255,.35),rgba(90,60,130,.12));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+        .staking-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.35)}
+        .staking-label{color:#a9a9b8;font-size:12px;letter-spacing:.04em}
+        .staking-value{font-size:20px;margin-top:6px}
+        .staking-panel{margin-top:16px;border:1px solid #1f2030;border-radius:12px;padding:14px;background:linear-gradient(180deg,#12121a,#0e0e15)}
+        .staking-inputs{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+        .staking-input{flex:1;min-width:220px;background:#0f1020;color:#e9e9f2;border:1px solid #27283e;border-radius:10px;padding:10px 12px;outline:none}
+        .staking-input:focus{border-color:#7e3af2;box-shadow:0 0 0 2px rgba(155,92,255,.25)}
+        .staking-actions{display:flex;gap:10px}
+        @media (prefers-reduced-motion: reduce){.staking-card,.staking-input:focus{transition:none!important}}
+      </style>
+
+      <script>
+        // Demo staking counters (unchanged)
+        (function(){
+          const root = document.getElementById('staking');
+          if (!root) return;
+          const els = {
+            total: root.querySelector('[data-key="totalStaked"]'),
+            rewards: root.querySelector('[data-key="rewards"]'),
+            tvl: root.querySelector('[data-key="tvl"]'),
+            input: root.querySelector('.staking-input')
+          };
+          let totalStaked = 125430.27, rewards = 312.48, tvl = 842000;
+          const fmt = (n,opts)=> new Intl.NumberFormat(undefined,opts).format(n);
+          const render = ()=>{
+            els.total.textContent = fmt(totalStaked,{maximumFractionDigits:2}) + ' SVLT';
+            els.rewards.textContent = fmt(rewards,{minimumFractionDigits:2,maximumFractionDigits:2}) + ' SVLT';
+            els.tvl.textContent = '$' + fmt(tvl,{maximumFractionDigits:0});
+          };
+          render();
+          setInterval(()=>{ rewards += Math.random()*0.9; tvl += (Math.random()-0.5)*200; render(); }, 1800);
+          root.addEventListener('click',(e)=>{
+            const btn = e.target.closest('[data-action]'); if(!btn) return;
+            const action = btn.getAttribute('data-action');
+            const amount = parseFloat(els.input && els.input.value || '0') || 0;
+            if((action==='stake' || action==='unstake') && amount<=0) return;
+            if(action==='stake'){ totalStaked += amount; rewards += amount*0.005; tvl += amount*2.7; }
+            if(action==='unstake'){ totalStaked = Math.max(0,totalStaked-amount); tvl = Math.max(0,tvl-amount*2.7); }
+            if(action==='claim'){ rewards = 0; }
+            render();
+          });
+        })();
+      </script>
+
+      <!-- APY calculator (unchanged) -->
+      <section class="staking-section" aria-labelledby="apy-title">
+        <h2 id="apy-title" class="staking-title">APY Calculator</h2>
+        <div class="staking-panel">
+          <div class="staking-inputs">
+            <div style="flex:1;min-width:220px">
+              <label class="muted" style="font-size:12px;display:block;margin-bottom:6px" for="apy-amount">Amount (SVLT)</label>
+              <input id="apy-amount" class="staking-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 1000" />
+            </div>
+            <div style="flex:1;min-width:180px">
+              <label class="muted" style="font-size:12px;display:block;margin-bottom:6px" for="apy-rate">APY (%)</label>
+              <input id="apy-rate" class="staking-input" type="number" inputmode="decimal" min="1" max="200" step="0.1" value="24" />
+            </div>
+            <div style="flex:1;min-width:200px">
+              <label class="muted" style="font-size:12px;display:block;margin-bottom:6px" for="tier">Tier</label>
+              <select id="tier" class="staking-input" style="appearance:none;background:#0f1020;color:#e9e9f2">
+                <option value="1">Everyone (1.00×)</option>
+                <option value="1.1">Community (1.10×)</option>
+                <option value="1.25">Elite (1.25×)</option>
+                <option value="1.5">Founder (1.50×)</option>
+              </select>
+            </div>
+          </div>
+          <div class="muted" style="margin-top:8px">Pool APY: <span id="apyPct">—</span><span id="apyBadge" class="est-badge est-hide" aria-label="Estimated value">est.</span></div>
+          <div class="apy-outputs">
+            <div class="apy-output"><span class="apy-k">Daily</span><span class="apy-v" id="estDaily" data-apy="daily">0 SVLT</span></div>
+            <div class="apy-output"><span class="apy-k">Monthly</span><span class="apy-v" id="estMonthly" data-apy="monthly">0 SVLT</span></div>
+            <div class="apy-output"><span class="apy-k">Yearly</span><span class="apy-v" id="estYearly" data-apy="yearly">0 SVLT</span></div>
+            <div class="apy-output"><span class="apy-k">Accrued (live)</span><span class="apy-v" data-apy="accrued">0.00 SVLT</span></div>
+          </div>
+        </div>
+      </section>
+
+      <script>
+        (function(){
+          const apyAmount = document.getElementById('apy-amount');
+          const apyRate = document.getElementById('apy-rate');
+          const apyTier = document.getElementById('tier');
+          const apyPct = document.getElementById('apyPct');
+          const out = {
+            daily: document.querySelector('[data-apy="daily"]'),
+            monthly: document.querySelector('[data-apy="monthly"]'),
+            yearly: document.querySelector('[data-apy="yearly"]'),
+            accrued: document.querySelector('[data-apy="accrued"]')
+          };
+          let accrued = 0; let lastTick = Date.now();
+          let userEditedApyAmount = false;
+
+          const stakeAmountInput = document.querySelector('#main .staking-section .staking-input[type="number"]');
+          if (stakeAmountInput && apyAmount) {
+            stakeAmountInput.addEventListener('input', ()=>{ if(!userEditedApyAmount){ apyAmount.value = stakeAmountInput.value; calc(); accrued=0; lastTick=Date.now(); } });
+            if(!apyAmount.value){ apyAmount.value = stakeAmountInput.value || ''; }
+          }
+          if (apyAmount) { apyAmount.addEventListener('input', ()=>{ userEditedApyAmount = true; }); }
+
+          function calc(){
+            const principal = parseFloat(apyAmount && apyAmount.value || '0') || 0;
+            const baseRate = Math.max(0, parseFloat(apyRate && apyRate.value || '0') || 0)/100;
+            const mult = Math.max(1, parseFloat(apyTier && apyTier.value || '1') || 1);
+            const rate = baseRate * mult;
+            if (apyPct) { apyPct.textContent = (rate*100).toFixed(2) + '%'; }
+            const daily = principal * (Math.pow(1+rate, 1/365) - 1);
+            const monthly = principal * (Math.pow(1+rate, 30/365) - 1);
+            const yearly = principal * (Math.pow(1+rate, 1) - 1);
+            const fmt = (n)=> new Intl.NumberFormat(undefined,{maximumFractionDigits:4}).format(Math.max(0,n));
+            out.daily.textContent = fmt(daily) + ' SVLT';
+            out.monthly.textContent = fmt(monthly) + ' SVLT';
+            out.yearly.textContent = fmt(yearly) + ' SVLT';
+          }
+          function tick(){
+            const now = Date.now(); const dt = (now - lastTick)/1000; lastTick = now;
+            const principal = parseFloat(apyAmount && apyAmount.value || '0') || 0;
+            const baseRate = Math.max(0, parseFloat(apyRate && apyRate.value || '0') || 0)/100;
+            const mult = Math.max(1, parseFloat(apyTier && apyTier.value || '1') || 1);
+            const rate = baseRate * mult;
+            const perSecond = principal * (Math.pow(1+rate, 1/365) - 1) / 86400;
+            accrued += perSecond * dt;
+            out.accrued.textContent = new Intl.NumberFormat(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}).format(Math.max(0,accrued)) + ' SVLT';
+          }
+          calc(); setInterval(tick, 250);
+          document.addEventListener('input', (e)=>{ if(e.target===apyAmount||e.target===apyRate||e.target===apyTier){ calc(); accrued=0; lastTick=Date.now(); } });
+        })();
+      </script>
+
+      <!-- Load pool params and hydrate APR→APY -->
+      <script>
+        async function loadPoolParams(){
+          try{
+            const res = await fetch('./pool.json', { cache: 'no-store' });
+            if(!res.ok) return null;
+            const data = await res.json();
+            const n = (x)=> (x === null || x === undefined ? null : Number(x));
+            const b = (x)=> (x === null || x === undefined ? 0n : BigInt(x));
+            const p = {
+              ...data,
+              params: {
+                rewardRatePerSec: b(data?.params?.rewardRatePerSec),
+                totalWeightedSupply: b(data?.params?.totalWeightedSupply),
+                periodFinish: n(data?.params?.periodFinish)
+              },
+              prices: { svlt: n(data?.prices?.svlt), reward: n(data?.prices?.reward) },
+              ui: {
+                defaultApy: n(data?.ui?.defaultApy) ?? 0,
+                minStakeWei: data?.ui?.minStakeWei ? BigInt(data.ui.minStakeWei) : 0n,
+                maxStakeWei: data?.ui?.maxStakeWei ? BigInt(data.ui.maxStakeWei) : null
+              }
+            };
+            window.poolParams = Object.assign(p, {
+              rewardRatePerSecond: Number(p.params.rewardRatePerSec ?? 0n),
+              totalStakedAmount: Number(p.params.totalWeightedSupply ?? 0n),
+              rewardTokenPrice: p.prices.reward ?? 0,
+              svltPrice: p.prices.svlt ?? 0
+            });
+            if (typeof computeApr === 'function' && typeof aprToApy === 'function'){
+              const apr = computeApr(window.poolParams.rewardRatePerSecond, window.poolParams.rewardTokenPrice, window.poolParams.totalStakedAmount, window.poolParams.svltPrice);
+              const apy = aprToApy(apr);
+              const apyRateEl = document.getElementById('apy-rate');
+              const apyPctEl = document.getElementById('apyPct');
+              if (apyRateEl) apyRateEl.value = (apy*100).toFixed(2);
+              if (apyPctEl) apyPctEl.textContent = (apy*100).toFixed(2) + '%';
+              document.dispatchEvent(new Event('input'));
+            }
+            return window.poolParams;
+          }catch(e){ console.warn('loadPoolParams error:', e); return null; }
+        }
+        loadPoolParams();
+      </script>
+
+      <!-- Init helpers -->
+      <script>
+        function aprFromOnchain(rewardRatePerSec, totalWeightedSupply, rewardUSD, svltUSD){
+          try{
+            if (rewardRatePerSec === 0n || totalWeightedSupply === 0n || !rewardUSD || !svltUSD) return null;
+            const secondsPerYear = 31_536_000n;
+            const numer = Number(rewardRatePerSec * secondsPerYear) * (rewardUSD);
+            const denom = Number(totalWeightedSupply) * (svltUSD);
+            return denom > 0 ? (numer / denom) : null;
+          }catch{ return null; }
+        }
+        function updateApy(apyDecimal){
+          const apyRateEl = document.getElementById('apy-rate');
+          const apyPctEl = document.getElementById('apyPct');
+          const badge = document.getElementById('apyBadge');
+          if (typeof apyDecimal !== 'number' || !isFinite(apyDecimal)) return;
+          if (apyRateEl) apyRateEl.value = (apyDecimal*100).toFixed(2);
+          if (apyPctEl) apyPctEl.textContent = (apyDecimal*100).toFixed(2) + '%';
+          if (badge) badge.classList.add('est-hide');
+          document.dispatchEvent(new Event('input'));
+        }
+        function setEstBadge(show){
+          const badge = document.getElementById('apyBadge');
+          if (!badge) return; badge.classList.toggle('est-hide', !show);
+        }
+        function initRewardsEstimator(params){
+          const apyRateEl = document.getElementById('apy-rate');
+          const apyPctEl = document.getElementById('apyPct');
+          if (window.poolParams) return;
+          const fallbackApy = (params && params.ui && typeof params.ui.defaultApy === 'number') ? params.ui.defaultApy : null;
+          if (fallbackApy !== null && apyRateEl){
+            apyRateEl.value = String(fallbackApy);
+            if (apyPctEl) apyPctEl.textContent = Number(fallbackApy).toFixed(2) + '%';
+            setEstBadge(true); document.dispatchEvent(new Event('input'));
+          }
+        }
+        function initStakingUi(params){
+          const amountEl = document.getElementById('stakeAmount');
+          if (!amountEl || !params || !params.ui) return;
+          if (params.ui.minStakeWei !== undefined){ amountEl.min = '0'; }
+        }
+        window.addEventListener('DOMContentLoaded', async ()=>{
+          const params = window.poolParams || await (typeof loadPoolParams==='function' ? loadPoolParams() : Promise.resolve(null)).catch(()=>null);
+          const pp = params || window.poolParams || null;
+          if (pp && pp.params && typeof pp.params.rewardRatePerSec === 'bigint'){
+            const apr = aprFromOnchain(pp.params.rewardRatePerSec, pp.params.totalWeightedSupply, pp.prices?.reward, pp.prices?.svlt);
+            if (apr != null) { updateApy(aprToApy(apr)); setEstBadge(false); }
+          }
+          initRewardsEstimator(pp);
+          initStakingUi(params || window.poolParams || null);
+        });
+      </script>
+
+      <footer>© Supra Vault — SVLT. All rights reserved.</footer>
+    </main>
+  </div>
+
+  <!-- Wallet connect (StarKey-correct) -->
+  <div style="position:fixed;right:16px;bottom:16px;z-index:9999">
+    <button id="connectWallet" class="btn" style="padding:10px 14px;border-radius:12px;border:1px solid #2a2a34;background:#151520;color:#ddd;cursor:pointer">
+      Connect Wallet
+    </button>
+  </div>
+
+  <script>
+    (function(){
+      const btn = document.getElementById('connectWallet');
+
+      // Wait up to 5s for injection, as per StarKey docs
+      function waitForStarkey(ms = 5000){
+        return new Promise((resolve)=>{
+          const t0 = Date.now();
+          const id = setInterval(()=>{
+            if (window?.starkey?.supra){
+              clearInterval(id);
+              resolve(true);
+            } else if (Date.now() - t0 > ms){
+              clearInterval(id);
+              resolve(false);
+            }
+          }, 500);
+        });
+      }
+
+      async function connect(){
+        const ok = await waitForStarkey();
+        if (!ok){
+          alert('StarKey not detected. Install/unlock the extension and allow it on this site.');
+          return;
+        }
+        const supra = window.starkey.supra;
+
+        try{
+          await supra.connect();                       // connect
+          const accs = await supra.account();          // get accounts
+          const addr = Array.isArray(accs) && accs[0] ? accs[0] : null;
+          if (addr){ btn.textContent = addr.slice(0,6) + '…' + addr.slice(-4); }
+
+          // wire events
+          if (typeof supra.on === 'function'){
+            supra.on('accountChanged', (acc)=>{ 
+              const a = Array.isArray(acc) && acc[0] ? acc[0] : null;
+              btn.textContent = a ? a.slice(0,6)+'…'+a.slice(-4) : 'Connect Wallet';
+            });
+            supra.on('networkChanged', (data)=>{ console.log('networkChanged', data); });
+            supra.on('disconnect', ()=>{ btn.textContent = 'Connect Wallet'; });
+          }
+        }catch(e){
+          console.error('connect error', e);
+          alert(e?.message || 'Failed to connect');
+        }
+      }
+
+      btn?.addEventListener('click', connect);
+    })();
+  </script>
+</body>
+</html>

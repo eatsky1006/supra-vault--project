@@ -471,13 +471,17 @@
           const addr = Array.isArray(accs) && accs[0] ? accs[0] : null;
           if (addr){ btn.textContent = addr.slice(0,6) + '…' + addr.slice(-4); }
 
+          // After connect, refresh on-chain read values
+          try { if (window.refreshReadDisplays) await window.refreshReadDisplays(); } catch(e){ console.warn('refreshReadDisplays error', e); }
+
           // wire events
           if (typeof supra.on === 'function'){
-            supra.on('accountChanged', (acc)=>{ 
+            supra.on('accountChanged', async (acc)=>{ 
               const a = Array.isArray(acc) && acc[0] ? acc[0] : null;
               btn.textContent = a ? a.slice(0,6)+'…'+a.slice(-4) : 'Connect Wallet';
+              try { if (window.refreshReadDisplays) await window.refreshReadDisplays(); } catch(e){ console.warn('refreshReadDisplays error', e); }
             });
-            supra.on('networkChanged', (data)=>{ console.log('networkChanged', data); });
+            supra.on('networkChanged', async (data)=>{ console.log('networkChanged', data); try { if (window.refreshReadDisplays) await window.refreshReadDisplays(); } catch(e){ console.warn('refreshReadDisplays error', e); } });
             supra.on('disconnect', ()=>{ btn.textContent = 'Connect Wallet'; });
           }
         }catch(e){
@@ -487,6 +491,105 @@
       }
 
       btn?.addEventListener('click', connect);
+    })();
+  </script>
+
+  <!-- Read/display wiring: load chain config and call view functions to hydrate UI -->
+  <script>
+    (function(){
+      const ui = {
+        root: document.getElementById('staking'),
+        total: null,
+        rewards: null,
+        tvl: null
+      };
+      if (ui.root){
+        ui.total = ui.root.querySelector('[data-key="totalStaked"]');
+        ui.rewards = ui.root.querySelector('[data-key="rewards"]');
+        ui.tvl = ui.root.querySelector('[data-key="tvl"]');
+      }
+
+      const fmt = (n, opts)=> new Intl.NumberFormat(undefined, opts).format(n);
+
+      async function loadChain(){
+        try{
+          const r = await fetch('./chain_v24.json', { cache:'no-store' });
+          if (r.ok) return r.json();
+        }catch{}
+        try{
+          const r = await fetch('./chain.json', { cache:'no-store' });
+          if (r.ok) return r.json();
+        }catch{}
+        return null;
+      }
+
+      function normalize0x(s){ if(!s) return s; s=String(s).trim(); return s.startsWith('0x')? s : ('0x'+s); }
+      function FQN(chain, fn){
+        const st = chain && chain.staking || {};
+        const addr = st.module_addr || '';
+        const name = st.module_name || '';
+        return `${normalize0x(addr)}::${name}::${fn}`;
+      }
+
+      async function viewCall(fnFq, typeArgs = [], args = []){
+        const p = window?.starkey?.supra; if(!p) throw new Error('Wallet not detected');
+        const normArgs = args.map(a => (typeof a === 'string' ? a : String(a)));
+        try { const r = await p.request?.({ method: 'view', params: { function: fnFq, type_arguments: typeArgs, arguments: normArgs } }); if (r!=null) return (Array.isArray(r)?r:(r.result ?? r)); } catch(e){}
+        try { const r = await p.request?.({ method: 'view', params: { functionId: fnFq, typeArguments: typeArgs, args: normArgs } }); if (r!=null) return (Array.isArray(r)?r:(r.result ?? r)); } catch(e){}
+        try { const r = await p.view?.(fnFq, typeArgs, normArgs); if (r!=null) return (Array.isArray(r)?r:(r.result ?? r)); } catch(e){}
+        try { const r = await p.viewFunction?.({ functionId: fnFq, typeArguments: typeArgs, args: normArgs }); if (r!=null) return (Array.isArray(r)?r:(r.result ?? r)); } catch(e){}
+        throw new Error('No compatible view method found');
+      }
+      function viewScalar(x){ if (x == null) return '0'; if (Array.isArray(x)) return String(x[0] ?? x[1] ?? '0'); if (typeof x === 'object' && 'result' in x) return viewScalar(x.result); return String(x); }
+
+      async function refresh(){
+        try{
+          const [chain, pool] = await Promise.all([
+            loadChain(),
+            Promise.resolve(window.poolParams || null)
+          ]);
+
+          // TVL from pool params (no wallet required)
+          if (ui.tvl && pool && typeof pool.params?.totalWeightedSupply === 'bigint'){
+            const dec = Number((chain && chain.svlt && chain.svlt.decimals) ?? 6);
+            const total = Number(pool.params.totalWeightedSupply) / Math.pow(10, dec);
+            const tvlUSD = total * (pool.prices?.svlt ?? 0);
+            ui.tvl.textContent = '$' + fmt(tvlUSD, { maximumFractionDigits: 0 });
+          }
+
+          // If wallet present, do live reads
+          const supra = window?.starkey?.supra || null;
+          if (!supra || !chain) return; // not connected yet
+
+          let addr = null; try { const accs = await supra.account(); addr = Array.isArray(accs)&&accs[0]? accs[0]: null; } catch{}
+
+          // total_staked
+          try{
+            const f_total = (chain?.staking?.view_total_staked) || 'total_staked';
+            const res = await viewCall(FQN(chain, f_total), [], []);
+            const dec = Number(chain?.svlt?.decimals ?? 6);
+            const n = Number(viewScalar(res)) / Math.pow(10, dec);
+            if (ui.total) ui.total.textContent = fmt(n, { maximumFractionDigits: 2 }) + ' SVLT';
+          }catch(e){ console.warn('total_staked view failed', e); }
+
+          // earned_preview (rewards)
+          if (addr){
+            try{
+              const f_earned = (chain?.staking?.view_earned_preview) || 'earned_preview';
+              const res = await viewCall(FQN(chain, f_earned), [], [normalize0x(addr)]);
+              const dec = Number(chain?.svlt?.decimals ?? 6);
+              const n = Number(viewScalar(res)) / Math.pow(10, dec);
+              if (ui.rewards) ui.rewards.textContent = fmt(Math.max(0,n), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' SVLT';
+            }catch(e){ console.warn('earned_preview view failed', e); }
+          }
+        }catch(e){ console.warn('refreshReadDisplays top-level error', e); }
+      }
+
+      // Expose for connect handler
+      window.refreshReadDisplays = refresh;
+
+      // Try initial hydration once DOM ready (tvl from pool.json, others after connect)
+      window.addEventListener('DOMContentLoaded', ()=>{ setTimeout(()=>{ refresh(); }, 0); });
     })();
   </script>
 </body>

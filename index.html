@@ -213,35 +213,16 @@
       </style>
 
       <script>
-        // Demo staking counters (unchanged)
+        // Remove demo randomization: show zeros until real data loads via refreshReadDisplays
         (function(){
           const root = document.getElementById('staking');
           if (!root) return;
-          const els = {
-            total: root.querySelector('[data-key="totalStaked"]'),
-            rewards: root.querySelector('[data-key="rewards"]'),
-            tvl: root.querySelector('[data-key="tvl"]'),
-            input: root.querySelector('.staking-input')
-          };
-          let totalStaked = 125430.27, rewards = 312.48, tvl = 842000;
-          const fmt = (n,opts)=> new Intl.NumberFormat(undefined,opts).format(n);
-          const render = ()=>{
-            els.total.textContent = fmt(totalStaked,{maximumFractionDigits:2}) + ' SVLT';
-            els.rewards.textContent = fmt(rewards,{minimumFractionDigits:2,maximumFractionDigits:2}) + ' SVLT';
-            els.tvl.textContent = '$' + fmt(tvl,{maximumFractionDigits:0});
-          };
-          render();
-          setInterval(()=>{ rewards += Math.random()*0.9; tvl += (Math.random()-0.5)*200; render(); }, 1800);
-          root.addEventListener('click',(e)=>{
-            const btn = e.target.closest('[data-action]'); if(!btn) return;
-            const action = btn.getAttribute('data-action');
-            const amount = parseFloat(els.input && els.input.value || '0') || 0;
-            if((action==='stake' || action==='unstake') && amount<=0) return;
-            if(action==='stake'){ totalStaked += amount; rewards += amount*0.005; tvl += amount*2.7; }
-            if(action==='unstake'){ totalStaked = Math.max(0,totalStaked-amount); tvl = Math.max(0,tvl-amount*2.7); }
-            if(action==='claim'){ rewards = 0; }
-            render();
-          });
+          const totalEl = root.querySelector('[data-key="totalStaked"]');
+          const rewardsEl = root.querySelector('[data-key="rewards"]');
+          const tvlEl = root.querySelector('[data-key="tvl"]');
+          if(totalEl) totalEl.textContent = '0 SVLT';
+          if(rewardsEl) rewardsEl.textContent = '0.00 SVLT';
+          if(tvlEl) tvlEl.textContent = '$0';
         })();
       </script>
 

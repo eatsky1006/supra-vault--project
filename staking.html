@@ -383,7 +383,9 @@
       queueBlock ?.classList.toggle('est-hide', !(canSeeReward || canSeeVault || S.isAdmin));
       adminBlock ?.classList.toggle('est-hide', !S.isAdmin);
 
-      tools?.classList.toggle('est-hide', !(canSeeReward || canSeeVault || S.isAdmin));
+      // Always show the tools wrapper so Pool Stats are visible publicly,
+      // while still gating custodian/admin sub-sections above.
+      tools?.classList.remove('est-hide');
     }
 
     // ---------- connect ----------

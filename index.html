@@ -334,14 +334,17 @@
               ...data,
               params: {
                 rewardRatePerSec: b(data?.params?.rewardRatePerSec),
-                totalWeightedSupply: b(data?.params?.totalWeightedSupply),
-                periodFinish: n(data?.params?.periodFinish)
+                totalWeightedSupply: b(data?.params?.totalWeightedSupply) || 1000000n, // Default 1 SVLT
+                periodFinish: n(data?.params?.periodFinish),
+                poolCapWei: b(data?.params?.poolCapWei) || 0n,
+                rewardReserveWei: b(data?.params?.rewardReserveWei) || 0n,
+                minStakeWei: b(data?.params?.minStakeWei) || 1000000n
               },
-              prices: { svlt: n(data?.prices?.svlt), reward: n(data?.prices?.reward) },
+              prices: { svlt: n(data?.prices?.svlt) ?? 1.20, reward: n(data?.prices?.reward) ?? 0.85 },
               ui: {
                 defaultApy: n(data?.ui?.defaultApy) ?? 0,
-                minStakeWei: data?.ui?.minStakeWei ? BigInt(data.ui.minStakeWei) : 0n,
-                maxStakeWei: data?.ui?.maxStakeWei ? BigInt(data.ui.maxStakeWei) : null
+                minStakeWei: data?.ui?.minStakeWei ? BigInt(data.ui.minStakeWei) : (data?.params?.minStakeWei ? BigInt(data.params.minStakeWei) : 0n),
+                maxStakeWei: data?.ui?.maxStakeWei ? BigInt(data.ui.maxStakeWei) : (data?.params?.maxStakeWei ? BigInt(data.params.maxStakeWei) : null)
               }
             };
             window.poolParams = Object.assign(p, {
@@ -631,12 +634,32 @@
             Promise.resolve(poolParams || window.poolParams || null)
           ]);
 
-          // TVL from pool params (no wallet required)
-          if (ui.tvl && pool && typeof pool.params?.totalWeightedSupply === 'bigint'){
+          // Total staked and TVL from pool params (no wallet required) - set as fallback
+          let poolTotalSet = false;
+          if (pool && pool.params){
             const dec = Number((chain && chain.svlt && chain.svlt.decimals) ?? 6);
-            const total = Number(pool.params.totalWeightedSupply) / Math.pow(10, dec);
-            const tvlUSD = total * (pool.prices?.svlt ?? 0);
-            ui.tvl.textContent = '$' + fmt(tvlUSD, { maximumFractionDigits: 0 });
+            
+            // Total staked from pool params
+            if (ui.total && pool.params.totalWeightedSupply){
+              const totalSupply = typeof pool.params.totalWeightedSupply === 'bigint' 
+                ? Number(pool.params.totalWeightedSupply) 
+                : Number(pool.params.totalWeightedSupply) || 1000000;
+              const total = totalSupply / Math.pow(10, dec);
+              if (total > 0) {
+                ui.total.textContent = fmt(total, { maximumFractionDigits: 2 }) + ' SVLT';
+                poolTotalSet = true;
+              }
+            }
+            
+            // TVL calculation
+            if (ui.tvl && pool.params.totalWeightedSupply){
+              const totalSupply = typeof pool.params.totalWeightedSupply === 'bigint' 
+                ? Number(pool.params.totalWeightedSupply) 
+                : Number(pool.params.totalWeightedSupply) || 1000000;
+              const total = totalSupply / Math.pow(10, dec);
+              const tvlUSD = total * (pool.prices?.svlt ?? 1.20);
+              ui.tvl.textContent = '$' + fmt(tvlUSD, { maximumFractionDigits: 0 });
+            }
           }
 
           // Check admin role (before using it)
@@ -646,25 +669,35 @@
           updateAdminUI(isAdmin);
 
           // Admin stats (only shown to admins)
-          if (isAdmin && pool){
+          if (isAdmin && pool && pool.params){
             const dec = Number((chain && chain.svlt && chain.svlt.decimals) ?? 6);
             // Reward rate per second
-            if (ui.rewardRate && pool.params?.rewardRatePerSec){
-              const rate = Number(pool.params.rewardRatePerSec) / Math.pow(10, dec);
+            if (ui.rewardRate && pool.params.rewardRatePerSec){
+              const rateVal = typeof pool.params.rewardRatePerSec === 'bigint' 
+                ? Number(pool.params.rewardRatePerSec) 
+                : Number(pool.params.rewardRatePerSec) || 0;
+              // rewardRatePerSec is typically in wei (18 decimals), need to convert properly
+              const rate = rateVal / Math.pow(10, 18); // Assuming 18 decimals for reward rate
               ui.rewardRate.textContent = fmt(rate, { maximumFractionDigits: 6 }) + ' SVLT/s';
             }
             // Pool capacity
-            if (ui.poolCap && pool.params?.poolCapWei){
-              const cap = Number(pool.params.poolCapWei) / Math.pow(10, dec);
+            if (ui.poolCap && pool.params.poolCapWei){
+              const capVal = typeof pool.params.poolCapWei === 'bigint' 
+                ? Number(pool.params.poolCapWei) 
+                : Number(pool.params.poolCapWei) || 0;
+              const cap = capVal / Math.pow(10, dec);
               ui.poolCap.textContent = fmt(cap, { maximumFractionDigits: 2 }) + ' SVLT';
             }
             // Reward reserve
-            if (ui.rewardReserve && pool.params?.rewardReserveWei){
-              const reserve = Number(pool.params.rewardReserveWei) / Math.pow(10, dec);
+            if (ui.rewardReserve && pool.params.rewardReserveWei){
+              const reserveVal = typeof pool.params.rewardReserveWei === 'bigint' 
+                ? Number(pool.params.rewardReserveWei) 
+                : Number(pool.params.rewardReserveWei) || 0;
+              const reserve = reserveVal / Math.pow(10, dec);
               ui.rewardReserve.textContent = fmt(reserve, { maximumFractionDigits: 2 }) + ' SVLT';
             }
             // Period finish
-            if (ui.periodFinish && pool.params?.periodFinish){
+            if (ui.periodFinish && pool.params.periodFinish){
               const finish = Number(pool.params.periodFinish);
               if (finish > 0){
                 const date = new Date(finish * 1000);
@@ -672,10 +705,12 @@
               } else {
                 ui.periodFinish.textContent = 'No limit';
               }
+            } else if (ui.periodFinish) {
+              ui.periodFinish.textContent = 'No limit';
             }
           }
 
-      // total_staked
+      // total_staked - try on-chain first, then backend, then use pool.json value
       let totalSet = false;
       if (supra && chain){
         try{
@@ -683,32 +718,32 @@
           const res = await viewCall(FQN(chain, f_total), [], []);
           const dec = Number(chain?.svlt?.decimals ?? 6);
           const n = Number(viewScalar(res)) / Math.pow(10, dec);
-          if (ui.total && n > 0){ ui.total.textContent = fmt(n, { maximumFractionDigits: 2 }) + ' SVLT'; totalSet = true; }
-        }catch(e){ console.warn('total_staked view failed', e); }
+          if (ui.total && n > 0){ 
+            ui.total.textContent = fmt(n, { maximumFractionDigits: 2 }) + ' SVLT'; 
+            totalSet = true; 
+          }
+        }catch(e){ /* on-chain not available */ }
       }
       if (!totalSet){
         try{
           const raw = await backendTotalStaked();
-          if (raw != null){
+          if (raw != null && raw !== '0'){
             const dec = Number((chain && chain.svlt && chain.svlt.decimals) ?? 6);
             const n = Number(String(raw)) / Math.pow(10, dec);
-            if (ui.total && n > 0){ ui.total.textContent = fmt(n, { maximumFractionDigits: 2 }) + ' SVLT'; totalSet = true; }
+            if (ui.total && n > 0){ 
+              ui.total.textContent = fmt(n, { maximumFractionDigits: 2 }) + ' SVLT'; 
+              totalSet = true; 
+            }
           }
-        }catch(e){ console.warn('backend total_staked failed', e); }
+        }catch(e){ /* backend not available */ }
       }
-      // Fallback: use pool.json totalWeightedSupply or default to 1 SVLT
-      if (!totalSet && pool){
-        try{
-          if (pool.params && typeof pool.params.totalWeightedSupply === 'bigint'){
-            const dec = Number((chain && chain.svlt && chain.svlt.decimals) ?? 6);
-            const n = Number(pool.params.totalWeightedSupply) / Math.pow(10, dec);
-            if (ui.total && n > 0){ ui.total.textContent = fmt(n, { maximumFractionDigits: 2 }) + ' SVLT'; totalSet = true; }
-          }
-        }catch(e){ console.warn('pool totalWeightedSupply failed', e); }
-      }
-      // Default to 1 SVLT if nothing else worked
+      // Final fallback: use pool.json value if set, otherwise default to 1.00
       if (!totalSet && ui.total){
-        ui.total.textContent = '1.00 SVLT';
+        const currentText = ui.total.textContent || '';
+        const currentNum = parseFloat(currentText.replace(/[^0-9.]/g, '')) || 0;
+        if (currentNum === 0 || !poolTotalSet) {
+          ui.total.textContent = '1.00 SVLT';
+        }
       }
 
           // earned_preview (rewards)

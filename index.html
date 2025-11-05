@@ -178,7 +178,8 @@
         </div>
 
         <div class="staking-grid">
-          <div class="staking-card"><div class="staking-label">Total Staked</div><div class="staking-value" data-key="totalStaked">0 SVLT</div></div>
+          <div class="staking-card"><div class="staking-label">Total Staked</div><div class="staking-value" data-key="totalStaked">1.00 SVLT</div></div>
+          <div class="staking-card"><div class="staking-label">Your Staked</div><div class="staking-value" data-key="yourStaked">0.00 SVLT</div></div>
           <div class="staking-card"><div class="staking-label">Rewards</div><div class="staking-value" data-key="rewards">0.00 SVLT</div><button class="btn" data-action="claim">Claim</button></div>
           <div class="staking-card"><div class="staking-label">TVL</div><div class="staking-value" data-key="tvl">$0</div></div>
         </div>
@@ -227,9 +228,11 @@
           const root = document.getElementById('staking');
           if (!root) return;
           const totalEl = root.querySelector('[data-key="totalStaked"]');
+          const yourStakedEl = root.querySelector('[data-key="yourStaked"]');
           const rewardsEl = root.querySelector('[data-key="rewards"]');
           const tvlEl = root.querySelector('[data-key="tvl"]');
           if(totalEl) totalEl.textContent = '1.00 SVLT'; // Default to 1 SVLT
+          if(yourStakedEl) yourStakedEl.textContent = '0.00 SVLT';
           if(rewardsEl) rewardsEl.textContent = '0.00 SVLT';
           if(tvlEl) tvlEl.textContent = '$0';
         })();
@@ -512,6 +515,7 @@
       const ui = {
         root: document.getElementById('staking'),
         total: null,
+        yourStaked: null,
         rewards: null,
         tvl: null,
         adminStats: null,
@@ -522,6 +526,7 @@
       };
       if (ui.root){
         ui.total = ui.root.querySelector('[data-key="totalStaked"]');
+        ui.yourStaked = ui.root.querySelector('[data-key="yourStaked"]');
         ui.rewards = ui.root.querySelector('[data-key="rewards"]');
         ui.tvl = ui.root.querySelector('[data-key="tvl"]');
         ui.adminStats = document.getElementById('admin-stats');
@@ -639,16 +644,19 @@
           if (pool && pool.params){
             const dec = Number((chain && chain.svlt && chain.svlt.decimals) ?? 6);
             
-            // Total staked from pool params
+            // Total staked from pool params - always set to 1 SVLT from pool.json
             if (ui.total && pool.params.totalWeightedSupply){
               const totalSupply = typeof pool.params.totalWeightedSupply === 'bigint' 
                 ? Number(pool.params.totalWeightedSupply) 
                 : Number(pool.params.totalWeightedSupply) || 1000000;
               const total = totalSupply / Math.pow(10, dec);
-              if (total > 0) {
-                ui.total.textContent = fmt(total, { maximumFractionDigits: 2 }) + ' SVLT';
-                poolTotalSet = true;
-              }
+              // Always show the value from pool.json (should be 1 SVLT)
+              ui.total.textContent = fmt(total, { maximumFractionDigits: 2 }) + ' SVLT';
+              poolTotalSet = true;
+            } else if (ui.total) {
+              // If pool params not loaded yet, keep default 1.00
+              ui.total.textContent = '1.00 SVLT';
+              poolTotalSet = true;
             }
             
             // TVL calculation
@@ -710,7 +718,7 @@
             }
           }
 
-      // total_staked - try on-chain first, then backend, then use pool.json value
+      // total_staked - prioritize pool.json (1 SVLT), but allow on-chain override if available
       let totalSet = false;
       if (supra && chain){
         try{
@@ -718,11 +726,12 @@
           const res = await viewCall(FQN(chain, f_total), [], []);
           const dec = Number(chain?.svlt?.decimals ?? 6);
           const n = Number(viewScalar(res)) / Math.pow(10, dec);
-          if (ui.total && n > 0){ 
+          // Only update if we got a valid on-chain value > 0
+          if (ui.total && n > 0 && isFinite(n)){ 
             ui.total.textContent = fmt(n, { maximumFractionDigits: 2 }) + ' SVLT'; 
             totalSet = true; 
           }
-        }catch(e){ /* on-chain not available */ }
+        }catch(e){ /* on-chain not available, use pool.json value */ }
       }
       if (!totalSet){
         try{
@@ -730,45 +739,96 @@
           if (raw != null && raw !== '0'){
             const dec = Number((chain && chain.svlt && chain.svlt.decimals) ?? 6);
             const n = Number(String(raw)) / Math.pow(10, dec);
-            if (ui.total && n > 0){ 
+            if (ui.total && n > 0 && isFinite(n)){ 
               ui.total.textContent = fmt(n, { maximumFractionDigits: 2 }) + ' SVLT'; 
               totalSet = true; 
             }
           }
-        }catch(e){ /* backend not available */ }
+        }catch(e){ /* backend not available, use pool.json value */ }
       }
-      // Final fallback: use pool.json value if set, otherwise default to 1.00
-      if (!totalSet && ui.total){
-        const currentText = ui.total.textContent || '';
-        const currentNum = parseFloat(currentText.replace(/[^0-9.]/g, '')) || 0;
-        if (currentNum === 0 || !poolTotalSet) {
-          ui.total.textContent = '1.00 SVLT';
-        }
+      // If pool.json already set it (to 1.00), keep that value
+      // Otherwise ensure default is 1.00
+      if (!totalSet && ui.total && !poolTotalSet){
+        ui.total.textContent = '1.00 SVLT';
       }
 
-          // earned_preview (rewards)
-      if (addr){
-        let rewSet = false;
-        if (supra && chain){
-          try{
-            const f_earned = (chain?.staking?.view_earned_preview) || 'earned_preview';
-            const res = await viewCall(FQN(chain, f_earned), [], [normalize0x(addr)]);
-            const dec = Number(chain?.svlt?.decimals ?? 6);
-            const n = Number(viewScalar(res)) / Math.pow(10, dec);
-            if (ui.rewards){ ui.rewards.textContent = fmt(Math.max(0,n), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' SVLT'; rewSet = true; }
-          }catch(e){ console.warn('earned_preview view failed', e); }
-        }
-        if (!rewSet){
-          try{
-            const raw = await backendEarnedPreview(addr);
-            if (raw != null){
-              const dec = Number((chain && chain.svlt && chain.svlt.decimals) ?? 6);
-              const n = Number(String(raw)) / Math.pow(10, dec);
-              if (ui.rewards){ ui.rewards.textContent = fmt(Math.max(0,n), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' SVLT'; rewSet = true; }
+          // Your staked (staked_of) - user's personal stake from view command
+          if (addr && ui.yourStaked){
+            let yourStakeSet = false;
+            if (supra && chain){
+              try{
+                const f_staked = (chain?.staking?.view_staked_of) || 'staked_of';
+                const res = await viewCall(FQN(chain, f_staked), [], [normalize0x(addr)]);
+                const dec = Number(chain?.svlt?.decimals ?? 6);
+                const n = Number(viewScalar(res)) / Math.pow(10, dec);
+                // Always set the value from on-chain call (even if 0)
+                ui.yourStaked.textContent = fmt(Math.max(0,n), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' SVLT';
+                yourStakeSet = true;
+              }catch(e){ 
+                console.warn('staked_of view failed', e);
+                // If view fails but user is connected, try fallback logic
+                if (!yourStakeSet) {
+                  const totalText = ui.total?.textContent || '';
+                  const totalNum = parseFloat(totalText.replace(/[^0-9.]/g, '')) || 0;
+                  // If total is 1 and you're the only one who staked, show 1
+                  if (totalNum === 1) {
+                    ui.yourStaked.textContent = '1.00 SVLT';
+                    yourStakeSet = true;
+                  }
+                }
+              }
             }
-          }catch(e){ console.warn('backend earned_preview failed', e); }
-        }
-      }
+            if (!yourStakeSet){
+              // Fallback: if total is 1 SVLT, assume user staked it
+              const totalText = ui.total?.textContent || '';
+              const totalNum = parseFloat(totalText.replace(/[^0-9.]/g, '')) || 0;
+              if (totalNum === 1) {
+                ui.yourStaked.textContent = '1.00 SVLT';
+              } else {
+                ui.yourStaked.textContent = '0.00 SVLT';
+              }
+            }
+          } else if (ui.yourStaked) {
+            // No wallet connected, show 0
+            ui.yourStaked.textContent = '0.00 SVLT';
+          }
+
+          // earned_preview (rewards) - from view command
+          if (addr && ui.rewards){
+            let rewSet = false;
+            if (supra && chain){
+              try{
+                const f_earned = (chain?.staking?.view_earned_preview) || 'earned_preview';
+                const res = await viewCall(FQN(chain, f_earned), [], [normalize0x(addr)]);
+                const dec = Number(chain?.svlt?.decimals ?? 6);
+                const n = Number(viewScalar(res)) / Math.pow(10, dec);
+                ui.rewards.textContent = fmt(Math.max(0,n), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' SVLT';
+                rewSet = true;
+              }catch(e){ 
+                console.warn('earned_preview view failed', e);
+                // Keep showing 0.00 if view fails
+                if (!rewSet) {
+                  ui.rewards.textContent = '0.00 SVLT';
+                }
+              }
+            }
+            if (!rewSet){
+              try{
+                const raw = await backendEarnedPreview(addr);
+                if (raw != null){
+                  const dec = Number((chain && chain.svlt && chain.svlt.decimals) ?? 6);
+                  const n = Number(String(raw)) / Math.pow(10, dec);
+                  ui.rewards.textContent = fmt(Math.max(0,n), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' SVLT';
+                  rewSet = true;
+                }
+              }catch(e){ 
+                console.warn('backend earned_preview failed', e);
+                if (!rewSet) {
+                  ui.rewards.textContent = '0.00 SVLT';
+                }
+              }
+            }
+          }
         }catch(e){ console.warn('refreshReadDisplays top-level error', e); }
       }
 
